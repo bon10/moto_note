@@ -1,0 +1,63 @@
+name: motor_mentain
+description: バイクメンテナンス管理アプリ
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Supabase
+  supabase_flutter: ^2.0.0
+
+  # ローカル通知
+  flutter_local_notifications: ^17.0.0
+  timezone: ^0.9.0
+
+  # バッテリー最適化設定（Android用）
+  disable_battery_optimization: ^1.1.1
+
+  # WorkManager（通知バックアップ用）
+  workmanager: ^0.5.2
+
+  # 状態管理
+  flutter_riverpod: ^2.4.0
+
+  # ルーティング
+  go_router: ^12.0.0
+
+  # ローカルストレージ
+  shared_preferences: ^2.2.0
+
+  # UI/UX
+  intl: ^0.18.0
+  image_picker: ^1.0.0
+  flutter_image_compress: ^2.1.0
+  cached_network_image: ^3.3.0
+
+  # ユーティリティ
+  uuid: ^4.0.0
+  path_provider: ^2.1.0
+
+  # 環境変数
+  flutter_dotenv: ^5.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env.development
+    - .env.production
+
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf

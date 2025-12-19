@@ -1,0 +1,16 @@
+<!-- AndroidManifest.xml に追加する設定 -->
+
+<!--
+以下のコードを android/app/src/main/AndroidManifest.xml の
+<activity android:name=".MainActivity" ...> タグ内に追加してください
+-->
+
+<intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <!-- ディープリンク設定（OAuth用） -->
+    <data
+        android:scheme="io.supabase.motor-mentain"
+        android:host="login-callback" />
+</intent-filter>
