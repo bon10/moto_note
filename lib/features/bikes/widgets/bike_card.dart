@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../../core/services/image_store.dart';
 import '../../../models/bike.dart';
 
 /// バイク一覧で使用するカードウィジェット
@@ -118,23 +118,15 @@ class BikeCard extends StatelessWidget {
   }
 
   Widget _buildImage() {
-    if (bike.imageUrl != null) {
+    if (bike.imageFileName != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: CachedNetworkImage(
-          imageUrl: bike.imageUrl!,
+        child: Image.file(
+          ImageStore.instance.bikeImageFile(bike.imageFileName!),
           width: 80,
           height: 80,
           fit: BoxFit.cover,
-          placeholder: (context, url) => Container(
-            width: 80,
-            height: 80,
-            color: Colors.grey[200],
-            child: const Center(
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-          errorWidget: (context, url, error) => _buildPlaceholder(),
+          errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
         ),
       );
     } else {

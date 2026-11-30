@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
-import '../../../core/services/storage_service.dart';
+import '../../../core/services/image_store.dart';
 
 /// バイク詳細画面
 class BikeDetailScreen extends ConsumerWidget {
@@ -90,19 +89,12 @@ class BikeDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildImage(Bike bike) {
-    if (bike.imageUrl != null) {
-      return CachedNetworkImage(
-        imageUrl: bike.imageUrl!,
+    if (bike.imageFileName != null) {
+      return Image.file(
+        ImageStore.instance.bikeImageFile(bike.imageFileName!),
         height: 250,
         fit: BoxFit.cover,
-        placeholder: (context, url) => Container(
-          height: 250,
-          color: Colors.grey[200],
-          child: const Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
-        errorWidget: (context, url, error) => _buildPlaceholderImage(),
+        errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
       );
     } else {
       return _buildPlaceholderImage();
@@ -294,13 +286,13 @@ class BikeDetailScreen extends ConsumerWidget {
     if (confirmed == true && context.mounted) {
       try {
         final bike = await ref.read(bikeProvider(bikeId).future);
-        if (bike != null && bike.imageUrl != null) {
-          // 画像を削除
-          await StorageService.instance.deleteBikeImage(bike.imageUrl!);
-        }
 
-        // バイクを削除
+        // 画像は DB から削除できてから消す（DB 削除に失敗したときに画像だけ失わないため）
         await ref.read(bikeRepositoryProvider).deleteBike(bikeId);
+        final imageFileName = bike?.imageFileName;
+        if (imageFileName != null) {
+          await ImageStore.instance.deleteBikeImage(imageFileName);
+        }
 
         if (context.mounted) {
           context.pop();

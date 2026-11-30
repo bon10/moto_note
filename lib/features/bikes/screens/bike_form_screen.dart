@@ -6,8 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
-import '../../../core/services/storage_service.dart';
-import '../../../core/providers/auth_provider.dart';
+import '../../../core/services/image_store.dart';
 
 /// バイク登録・編集フォーム画面
 class BikeFormScreen extends ConsumerStatefulWidget {
@@ -37,7 +36,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
 
   DateTime? _purchaseDate;
   File? _imageFile;
-  String? _existingImageUrl;
+  String? _existingImageFileName;
   bool _isLoading = false;
   Bike? _originalBike;
 
@@ -82,7 +81,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
         _vinController.text = bike.vin ?? '';
         _colorController.text = bike.color ?? '';
         _mileageController.text = bike.currentMileage.toString();
-        _existingImageUrl = bike.imageUrl;
+        _existingImageFileName = bike.imageFileName;
       });
     }
   }
@@ -288,7 +287,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
               ),
         ),
         const SizedBox(height: 16),
-        if (_imageFile != null || _existingImageUrl != null)
+        if (_imageFile != null || _existingImageFileName != null)
           Stack(
             children: [
               ClipRRect(
@@ -300,8 +299,9 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
                         width: double.infinity,
                         fit: BoxFit.cover,
                       )
-                    : Image.network(
-                        _existingImageUrl!,
+                    : Image.file(
+                        ImageStore.instance
+                            .bikeImageFile(_existingImageFileName!),
                         height: 200,
                         width: double.infinity,
                         fit: BoxFit.cover,
@@ -319,7 +319,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
                   onPressed: () {
                     setState(() {
                       _imageFile = null;
-                      _existingImageUrl = null;
+                      _existingImageFileName = null;
                     });
                   },
                 ),
@@ -370,7 +370,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
     if (pickedFile != null) {
       setState(() {
         _imageFile = File(pickedFile.path);
-        _existingImageUrl = null;
+        _existingImageFileName = null;
       });
     }
   }
@@ -398,33 +398,14 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final userId = ref.read(userIdProvider);
-      if (userId == null) {
-        throw Exception('ユーザーIDが取得できません');
-      }
-
-      String? imageUrl = _existingImageUrl;
-
-      // 新しい画像がある場合はアップロード
+      String? imageFileName = _existingImageFileName;
       if (_imageFile != null) {
-        // 既存の画像を削除
-        if (_existingImageUrl != null) {
-          await StorageService.instance.deleteBikeImage(_existingImageUrl!);
-        }
-
-        // 新しい画像をアップロード（仮のbikeIdを使用）
-        final tempBikeId = widget.bikeId ?? 'temp';
-        imageUrl = await StorageService.instance.uploadBikeImage(
-          userId: userId,
-          bikeId: tempBikeId,
-          imageFile: _imageFile!,
-        );
+        imageFileName = await ImageStore.instance.saveBikeImage(_imageFile!);
       }
 
-      // Bikeオブジェクトを作成
+      // 新規作成時の id・作成日時はリポジトリが採番し直す
       final bike = Bike(
         id: widget.bikeId ?? '',
-        userId: userId,
         name: _nameController.text.trim(),
         manufacturer: _manufacturerController.text.trim().isEmpty
             ? null
@@ -452,7 +433,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
         currentMileage: _mileageController.text.isEmpty
             ? 0
             : int.tryParse(_mileageController.text) ?? 0,
-        imageUrl: imageUrl,
+        imageFileName: imageFileName,
         createdAt: _originalBike?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -465,6 +446,13 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
       } else {
         // 新規作成
         await repository.createBike(bike);
+      }
+
+      // 差し替え・削除された古い画像は、DB の保存が成功してから消す。
+      // 先に消すと、保存に失敗したときに元の画像まで失われるため
+      final oldImageFileName = _originalBike?.imageFileName;
+      if (oldImageFileName != null && oldImageFileName != imageFileName) {
+        await ImageStore.instance.deleteBikeImage(oldImageFileName);
       }
 
       if (mounted) {

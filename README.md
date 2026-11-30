@@ -1,215 +1,66 @@
 # バイクメンテナンス管理アプリ
 
-バイクのメンテナンス記録を管理し、定期的なメンテナンスを忘れないようにローカル通知でリマインドするモバイルアプリケーション。
+バイクのメンテナンス記録と走った経路を残し、走行距離に応じてメンテナンスをリマインドするモバイルアプリ（iOS / Android）。
 
-## 特徴
+データはすべて端末内に保存し、アカウント登録もない。ユーザー個人を特定できる情報を本アプリのサーバーに持たないための方針で、詳細は [doc/07_requirements_revision.md](doc/07_requirements_revision.md) にまとめている。
 
-- 📱 **クロスプラットフォーム**: iOS/Android両対応
-- 🏍️ **複数バイク管理**: 何台でもバイクを登録可能
-- 📝 **メンテナンス記録**: 日付、金額、メモ、画像を記録
-- 📊 **費用集計**: 日/月/年別の集計とグラフ表示
-- 🔔 **ローカル通知**: 定期メンテナンスのリマインダー
-- 💰 **完全無料**: Supabase無料プランで運用可能
+## 目指す機能
+
+- **メンテナンス**：オイル交換・タイヤ交換などのテンプレートを用意し、走行距離に応じてリマインドする
+- **カスタム記録**：日時・パーツ名・感想を記録する
+- **移動ログ**：オフラインでも GPS で経路を記録・集計し、区間ごとに感想を付ける。年間の経路を地図にまとめて表示する
+- **自分だけが見られる仕組み**：端末の生体認証（Face ID・指紋）でアプリをロックする
+
+## 現在の実装状況
+
+| 機能 | 状況 |
+|---|---|
+| バイク管理（登録・編集・削除・画像） | 実装済み。端末内 DB と端末内の画像フォルダに保存する |
+| メンテナンス記録 | 画面の枠のみ（「実装予定」と表示） |
+| 集計 | 画面の枠のみ |
+| 設定（通知・カテゴリ管理・アカウント） | 画面の枠のみ |
+| 通知 | 起動時の初期化（権限リクエスト等）のみ。通知を予約する画面はまだない |
+| カスタム記録・移動ログ・アプリロック | 未着手 |
+
+以前は Supabase をバックエンドにし、メールアドレス・ソーシャルログインでログインする構成だった。2026-11-30 にやめた経緯と当時のファイルは [archive/supabase/](archive/supabase/README.md) に残している。
 
 ## 技術スタック
 
-- **フロントエンド**: Flutter
-- **バックエンド**: Supabase
-  - PostgreSQL Database
-  - Authentication
-  - Storage
-- **通知**: ローカル通知 (FCM不要)
-- **状態管理**: Riverpod
-- **ルーティング**: go_router
+- **アプリ**：Flutter
+- **端末内データベース**：SQLite（[drift](https://drift.simonbinder.eu/)）
+- **状態管理**：Riverpod
+- **ルーティング**：go_router
+- **通知**：ローカル通知（flutter_local_notifications。Android は WorkManager を併用）
 
-## セットアップ
+## はじめかた
 
-### 前提条件
-
-- Flutter SDK (最新安定版)
-- Dart
-- Android Studio または Xcode (各プラットフォーム用)
-
-### Flutterのインストール
-
-```bash
-# macOS
-brew install flutter
-
-# または公式サイトからダウンロード
-# https://flutter.dev/docs/get-started/install
-```
-
-### プロジェクトのセットアップ
-
-1. **リポジトリのクローン**
-
-```bash
-git clone <repository-url>
-cd motor_mentain
-```
-
-2. **依存関係のインストール**
+前提：Flutter SDK、Xcode（iOS）または Android Studio（Android）
 
 ```bash
 flutter pub get
 ```
 
-3. **Supabaseのセットアップ**
-
-詳細は [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) を参照してください。
-
-4. **環境変数の設定**
-
-`.env`ファイルを作成し、Supabaseの認証情報を設定:
-
-```env
-SUPABASE_URL=your_supabase_url
-SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-5. **アプリの実行**
+このリポジトリには、まだ `ios/` と `android/` のプラットフォーム用フォルダがない。初回だけ生成する。
 
 ```bash
-# デバイス確認
-flutter devices
-
-# iOS
-flutter run -d ios
-
-# Android
-flutter run -d android
+flutter create --platforms=ios,android .
 ```
 
-## プロジェクト構造
-
-```
-lib/
-├── main.dart                 # エントリーポイント
-├── core/                     # コア機能
-│   ├── config/              # 設定
-│   ├── services/            # サービス層
-│   └── utils/               # ユーティリティ
-├── models/                   # データモデル
-│   ├── bike.dart
-│   ├── maintenance_category.dart
-│   ├── maintenance_record.dart
-│   └── maintenance_image.dart
-├── features/                 # 機能別モジュール
-│   ├── auth/                # 認証
-│   ├── bikes/               # バイク管理
-│   ├── maintenance/         # メンテナンス記録
-│   ├── statistics/          # 集計
-│   └── settings/            # 設定
-└── shared/                   # 共通ウィジェット
-    ├── widgets/
-    └── themes/
-```
-
-## 主要機能
-
-### 1. ユーザー認証
-- メール/パスワードでサインアップ・ログイン
-- パスワードリセット
-- セッション管理
-
-### 2. バイク管理
-- バイクの登録・編集・削除
-- バイク画像のアップロード
-- 複数台のバイク管理
-
-### 3. メンテナンス記録
-- メンテナンス実施記録の作成・編集・削除
-- 複数画像の添付
-- カテゴリ別の管理
-- フィルタリング・ソート機能
-
-### 4. 費用集計
-- 日別・月別・年別の集計
-- カテゴリ別の内訳
-- グラフ表示（円グラフ・棒グラフ）
-
-### 5. 通知システム
-- ローカル通知による定期メンテナンスリマインダー
-- カテゴリごとの通知間隔設定
-- iOS: 99-100%の配信率
-- Android: WorkManagerによるバックアップ
-
-## データベース
-
-Supabaseで以下のテーブルを使用:
-
-- `bikes`: バイク情報
-- `maintenance_categories`: メンテナンスカテゴリ
-- `maintenance_records`: メンテナンス記録
-- `maintenance_images`: メンテナンス画像
-- `scheduled_notifications`: 予約通知
-
-詳細なスキーマは [supabase/setup_database.sql](./supabase/setup_database.sql) を参照。
-
-## 開発
-
-### コード生成
+起動する。
 
 ```bash
-# モデルクラスの生成（必要に応じて）
-flutter pub run build_runner build
+flutter run
 ```
 
-### テスト
+Web（Chrome）では動かない。端末内 DB の Web 用設定をしていないため。
 
-```bash
-# すべてのテスト実行
-flutter test
+開発時の手順（コード生成・テストなど）は [DEVELOPMENT.md](DEVELOPMENT.md) を参照。
 
-# カバレッジ付き
-flutter test --coverage
-```
+## ドキュメント
 
-### ビルド
-
-```bash
-# Android APK
-flutter build apk --release
-
-# iOS IPA
-flutter build ios --release
-```
-
-## 運用コスト
-
-- **Supabase**: ¥0/月 (無料プラン)
-  - Database: 500MB
-  - Storage: 1GB
-  - Authentication: 50,000 MAU
-- **アプリストア登録費**:
-  - iOS: $99/年
-  - Android: $25 (初回のみ)
-
-**合計**: 約¥15,000〜¥20,000/年
-
-## Phase 1 スコープ
-
-✅ **含まれる機能**
-- 基本的なメンテナンス記録
-- 複数バイクの管理
-- 日/月/年単位での金額集計
-- ローカル通知によるメンテナンスリマインダー
-- ユーザー認証とデータ同期
-
-❌ **Phase 1 には含まれない機能**
-- プッシュ通知（FCM）
-- ショップとの連携
-- ソーシャル機能
-- リコール情報配信
-- 給油・燃費管理
+- [doc/07_requirements_revision.md](doc/07_requirements_revision.md)：現在の要件と方針
+- `doc/00`〜`06`：初期の Phase 1 設計資料。Supabase 前提の部分は現在の方針と異なる（違いは doc/07 の「既存資料との違い」に記載）
 
 ## ライセンス
 
 MIT License
-
-## 参考
-
-- [Flutter公式ドキュメント](https://flutter.dev/docs)
-- [Supabase公式ドキュメント](https://supabase.com/docs)
-- [プロジェクト仕様書](./doc/)

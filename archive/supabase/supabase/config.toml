@@ -1,6 +1,8 @@
 # Supabase Local Development Configuration
 # https://supabase.com/docs/guides/local-development
 
+project_id = "motor-mentain"
+
 [api]
 enabled = true
 port = 54321
@@ -60,7 +62,7 @@ password_requirements = ""
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
-enable_confirmations = false
+enable_confirmations = true
 secure_password_change = false
 max_frequency = "1s"
 otp_length = 6

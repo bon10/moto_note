@@ -5,198 +5,74 @@
 ```
 motor_mentain/
 ├── lib/
-│   ├── main.dart                    # アプリのエントリーポイント
-│   ├── core/                        # コア機能
-│   │   ├── config/                  # 設定
-│   │   │   └── supabase_config.dart # Supabase設定
-│   │   ├── services/                # サービス層
-│   │   │   └── notification_service.dart # 通知サービス
-│   │   └── utils/                   # ユーティリティ
-│   ├── models/                      # データモデル
-│   │   ├── bike.dart
-│   │   ├── maintenance_category.dart
-│   │   ├── maintenance_record.dart
-│   │   └── maintenance_image.dart
-│   ├── features/                    # 機能別モジュール
-│   │   ├── auth/                    # 認証
-│   │   │   ├── screens/
-│   │   │   │   ├── login_screen.dart
-│   │   │   │   └── signup_screen.dart
-│   │   │   └── providers/
-│   │   ├── bikes/                   # バイク管理
-│   │   │   ├── screens/
-│   │   │   │   └── bike_list_screen.dart
-│   │   │   └── providers/
-│   │   ├── maintenance/             # メンテナンス記録
-│   │   │   ├── screens/
-│   │   │   └── providers/
-│   │   ├── statistics/              # 集計
-│   │   │   ├── screens/
-│   │   │   └── providers/
-│   │   └── settings/                # 設定
-│   │       ├── screens/
-│   │       └── providers/
-│   └── shared/                      # 共通ウィジェット
-│       ├── widgets/
+│   ├── main.dart                     # エントリーポイント（画像保存先・通知の初期化）
+│   ├── core/
+│   │   ├── database/
+│   │   │   ├── app_database.dart     # 端末内 DB のテーブル定義（drift）
+│   │   │   └── app_database.g.dart   # 上記から生成されるコード（手で編集しない）
+│   │   ├── providers/
+│   │   │   └── database_provider.dart
+│   │   ├── router/
+│   │   │   └── app_router.dart       # 画面遷移の定義
+│   │   ├── services/
+│   │   │   ├── image_store.dart      # 画像の端末内保存
+│   │   │   └── notification_service.dart
+│   │   └── utils/
+│   │       └── image_helper.dart     # 画像の圧縮
+│   ├── models/                       # データモデル
+│   ├── features/                     # 機能ごとの画面とプロバイダー
+│   │   ├── bikes/
+│   │   ├── maintenance/
+│   │   ├── statistics/
+│   │   └── settings/
+│   └── shared/
 │       └── themes/
-│           └── app_theme.dart       # アプリテーマ
-├── supabase/
-│   └── setup_database.sql           # データベースセットアップSQL
-├── doc/                             # プロジェクトドキュメント
-├── pubspec.yaml                     # パッケージ依存関係
-├── .env.example                     # 環境変数サンプル
-├── .gitignore
-├── README.md
-├── SUPABASE_SETUP.md
-└── DEVELOPMENT.md                   # このファイル
+├── test/                             # テスト
+├── doc/                              # 要件・設計資料
+└── archive/supabase/                 # 廃止した Supabase 構成の記録
 ```
 
-## セットアップ手順
+`lib/models/maintenance_*.dart` は Supabase 構成のときのモデルのまま残っている。メンテナンス記録を実装するときに、端末内 DB に合わせて作り直す。
 
-### 1. Flutterのインストール
+## データの保存先
+
+- **記録データ**：端末内の SQLite。DB ファイル名は `motor_mentain`（`AppDatabase` で指定）
+- **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
+
+## テーブルを変更したとき
+
+`lib/core/database/app_database.dart` を変更したら、生成コードを作り直す。
 
 ```bash
-# macOS
-brew install flutter
-
-# または公式サイトからダウンロード
-# https://flutter.dev/docs/get-started/install
+dart run build_runner build --delete-conflicting-outputs --force-jit
 ```
 
-### 2. プロジェクトのクローン
+`--force-jit` を付けないと「Failed to compile build script」で失敗する。drift が使う sqlite3 パッケージがビルドフックを持っており、build_runner の既定のネイティブコンパイル（AOT）がビルドフックに対応していないため。
 
-```bash
-git clone <repository-url>
-cd motor_mentain
-```
-
-### 3. 依存関係のインストール
-
-```bash
-flutter pub get
-```
-
-### 4. Supabaseのセットアップ
-
-[SUPABASE_SETUP.md](./SUPABASE_SETUP.md) を参照してSupabaseプロジェクトを作成し、データベースをセットアップしてください。
-
-### 5. 環境変数の設定
-
-`.env.example`をコピーして`.env`を作成:
-
-```bash
-cp .env.example .env
-```
-
-`.env`ファイルを編集してSupabaseの認証情報を設定:
-
-```env
-SUPABASE_URL=https://xxxxx.supabase.co
-SUPABASE_ANON_KEY=eyJhbGc...
-```
-
-### 6. アプリの実行
-
-```bash
-# デバイス確認
-flutter devices
-
-# iOS
-flutter run -d ios
-
-# Android
-flutter run -d android
-```
-
-## 開発フロー
-
-### Phase 1: 基本機能の実装（現在）
-
-- [x] プロジェクトセットアップ
-- [x] データベース設計
-- [x] 認証機能（ログイン・サインアップ）
-- [ ] バイク管理機能
-- [ ] メンテナンス記録機能
-- [ ] 集計機能
-- [ ] 通知システム
-- [ ] 設定画面
-
-### Phase 2: 拡張機能（将来）
-
-- [ ] FCM（Firebase Cloud Messaging）
-- [ ] ショップ連携
-- [ ] ソーシャル機能
-- [ ] リコール情報配信
-- [ ] 給油・燃費管理
-
-## コーディング規約
-
-### Dartコーディングスタイル
-
-- [Effective Dart](https://dart.dev/guides/language/effective-dart)に従う
-- `flutter analyze`でコード品質をチェック
-- `dart format`でコードをフォーマット
-
-### ファイル命名規則
-
-- ファイル名: `snake_case.dart`
-- クラス名: `PascalCase`
-- 変数・関数名: `camelCase`
-- 定数: `UPPER_SNAKE_CASE`
-
-### コメント
-
-- パブリックAPIには必ずドキュメントコメントを記述
-- 複雑なロジックには説明コメントを追加
-- TODOコメントには担当者と期限を明記
-
-```dart
-/// ユーザーをログインさせる
-///
-/// [email] ユーザーのメールアドレス
-/// [password] ユーザーのパスワード
-///
-/// 成功時は[User]オブジェクトを返す
-/// 失敗時は[AuthException]をスロー
-Future<User> login(String email, String password) async {
-  // TODO(username): エラーハンドリングを改善 (2024-12-10)
-  ...
-}
-```
+リリース後にテーブルを変更する場合は、`schemaVersion` を上げてマイグレーションを書く（既存ユーザーの端末に残っているデータを壊さないため）。
 
 ## テスト
-
-### ユニットテスト
 
 ```bash
 flutter test
 ```
 
-### ウィジェットテスト
+`test/bike_repository_test.dart` は、メモリ上の SQLite を使ってバイクの登録・更新・削除を確認する。端末やシミュレーターは不要。
+
+## コード品質
 
 ```bash
-flutter test test/widgets/
+flutter analyze
+dart format lib test
 ```
 
-### 統合テスト
+## コーディング規約
 
-```bash
-flutter test integration_test/
-```
+- [Effective Dart](https://dart.dev/effective-dart) に従う
+- ファイル名は `snake_case.dart`、クラス名は `PascalCase`、変数・関数名は `camelCase`
+- コメントには「何をするか」ではなく「なぜそうするか」を書く
 
 ## ビルド
-
-### デバッグビルド
-
-```bash
-# Android
-flutter build apk --debug
-
-# iOS
-flutter build ios --debug
-```
-
-### リリースビルド
 
 ```bash
 # Android
@@ -208,13 +84,6 @@ flutter build ios --release
 
 ## トラブルシューティング
 
-### Flutterのバージョン確認
-
-```bash
-flutter --version
-flutter doctor
-```
-
 ### 依存関係の問題
 
 ```bash
@@ -222,7 +91,7 @@ flutter clean
 flutter pub get
 ```
 
-### iOS Podの問題
+### iOS の CocoaPods の問題
 
 ```bash
 cd ios
@@ -230,7 +99,7 @@ pod install
 cd ..
 ```
 
-### Android Gradleの問題
+### Android の Gradle の問題
 
 ```bash
 cd android
@@ -238,95 +107,9 @@ cd android
 cd ..
 ```
 
-## デバッグ
-
-### ログ出力
-
-```dart
-import 'dart:developer' as developer;
-
-developer.log('Debug message', name: 'MyApp');
-```
-
-### Supabaseのデバッグ
-
-```dart
-// Supabaseクライアントのログを有効化
-Supabase.initialize(
-  url: SupabaseConfig.url,
-  anonKey: SupabaseConfig.anonKey,
-  debug: true, // デバッグモード
-);
-```
-
-## パフォーマンス最適化
-
-### 画像の最適化
-
-- 画像は自動的に圧縮・リサイズされます
-- サムネイルは300x300pxで生成
-- フルサイズは最大1920pxにリサイズ
-
-### データベースクエリの最適化
-
-- 必要なカラムのみ選択
-- インデックスを活用
-- ページネーションを実装
-
-### 通知の最適化
-
-- iOS: 自動的に最適化済み
-- Android: WorkManagerでバックアップ
-
-## セキュリティ
-
-### 環境変数の管理
-
-- `.env`ファイルは絶対にGitにコミットしない
-- CI/CDでは環境変数を設定
-
-### APIキーの保護
-
-- Supabase Anon Keyは公開しても安全（RLSで保護）
-- Service Role Keyは絶対に公開しない
-
-### Row Level Security (RLS)
-
-- すべてのテーブルでRLSを有効化
-- ユーザーは自分のデータのみアクセス可能
-
-## デプロイ
-
-### App Store（iOS）
-
-1. Apple Developer Programに登録
-2. App Store Connectでアプリを作成
-3. Xcodeでアーカイブ
-4. App Store Connectにアップロード
-
-### Google Play Store（Android）
-
-1. Google Play Consoleでアプリを作成
-2. リリースビルドを作成
-3. Google Play Consoleにアップロード
-
 ## 参考リンク
 
-- [Flutter公式ドキュメント](https://flutter.dev/docs)
-- [Dart公式ドキュメント](https://dart.dev/guides)
-- [Supabase公式ドキュメント](https://supabase.com/docs)
-- [Riverpod公式ドキュメント](https://riverpod.dev/)
-- [Material Design](https://m3.material.io/)
-
-## サポート
-
-問題が発生した場合は、以下を確認してください:
-
-1. `flutter doctor`でFlutter環境を確認
-2. Supabaseのダッシュボードでデータベース・認証を確認
-3. ログを確認してエラーメッセージを特定
-4. GitHubのIssuesで既知の問題を検索
-
-## ライセンス
-
-MIT License
+- [Flutter](https://docs.flutter.dev/)
+- [drift](https://drift.simonbinder.eu/)
+- [Riverpod](https://riverpod.dev/)
+- [go_router](https://pub.dev/packages/go_router)
