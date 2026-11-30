@@ -38,6 +38,17 @@ class BikeRepository {
     return query.watchSingleOrNull().map((row) => row == null ? null : _toBike(row));
   }
 
+  Future<Bike?> getBike(String bikeId) async {
+    final row = await (_db.select(_db.bikes)..where((t) => t.id.equals(bikeId)))
+        .getSingleOrNull();
+    return row == null ? null : _toBike(row);
+  }
+
+  Future<List<Bike>> getBikes() async {
+    final rows = await _db.select(_db.bikes).get();
+    return rows.map(_toBike).toList();
+  }
+
   /// バイクを作成する。引数の id・作成日時・更新日時は無視して採番し直す
   Future<Bike> createBike(Bike bike) async {
     final now = DateTime.now();

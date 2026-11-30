@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
 import '../../../core/services/image_store.dart';
+import '../../maintenance/reminder_scheduler.dart';
+import '../../maintenance/widgets/bike_maintenance_section.dart';
 
 /// バイク詳細画面
 class BikeDetailScreen extends ConsumerWidget {
@@ -79,8 +81,8 @@ class BikeDetailScreen extends ConsumerWidget {
 
           const Divider(height: 32),
 
-          // メンテナンス履歴
-          _buildMaintenanceHistory(context),
+          // 次のメンテナンスと履歴
+          BikeMaintenanceSection(bikeId: bike.id),
 
           const SizedBox(height: 80), // FABのスペース
         ],
@@ -223,42 +225,6 @@ class BikeDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMaintenanceHistory(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'メンテナンス履歴',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              TextButton(
-                onPressed: () => context.push('/maintenance?bikeId=$bikeId'),
-                child: const Text('すべて見る'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // TODO: 最新5件のメンテナンス履歴を表示
-          Center(
-            child: Text(
-              'メンテナンス記録はまだありません',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey,
-                  ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _showDeleteDialog(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -286,6 +252,9 @@ class BikeDetailScreen extends ConsumerWidget {
     if (confirmed == true && context.mounted) {
       try {
         final bike = await ref.read(bikeProvider(bikeId).future);
+
+        // 予約済みの通知は、項目との対応が分かるうち（バイク削除前）に取り消す
+        await ref.read(reminderSchedulerProvider).cancelBike(bikeId);
 
         // 画像は DB から削除できてから消す（DB 削除に失敗したときに画像だけ失わないため）
         await ref.read(bikeRepositoryProvider).deleteBike(bikeId);

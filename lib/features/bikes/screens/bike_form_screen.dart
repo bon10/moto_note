@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
 import '../../../core/services/image_store.dart';
+import '../../maintenance/reminder_scheduler.dart';
 
 /// バイク登録・編集フォーム画面
 class BikeFormScreen extends ConsumerStatefulWidget {
@@ -443,8 +444,13 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
       if (widget.bikeId != null) {
         // 更新
         await repository.updateBike(bike);
+        // 走行距離が増えて次回の距離を超えた項目があれば、その場で通知する
+        await ref.read(reminderSchedulerProvider).refreshBike(
+              bike.id,
+              mileageBefore: _originalBike?.currentMileage,
+            );
       } else {
-        // 新規作成
+        // 新規作成（記録がまだ無いので通知の予約は不要）
         await repository.createBike(bike);
       }
 

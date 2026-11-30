@@ -746,15 +746,1199 @@ class BikesCompanion extends UpdateCompanion<BikeRow> {
   }
 }
 
+class $MaintenanceCategoriesTable extends MaintenanceCategories
+    with TableInfo<$MaintenanceCategoriesTable, MaintenanceCategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MaintenanceCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _intervalKmMeta =
+      const VerificationMeta('intervalKm');
+  @override
+  late final GeneratedColumn<int> intervalKm = GeneratedColumn<int>(
+      'interval_km', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _intervalMonthsMeta =
+      const VerificationMeta('intervalMonths');
+  @override
+  late final GeneratedColumn<int> intervalMonths = GeneratedColumn<int>(
+      'interval_months', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _isCustomPartMeta =
+      const VerificationMeta('isCustomPart');
+  @override
+  late final GeneratedColumn<bool> isCustomPart = GeneratedColumn<bool>(
+      'is_custom_part', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_custom_part" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _sortOrderMeta =
+      const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+      'sort_order', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, name, intervalKm, intervalMonths, isCustomPart, sortOrder];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'maintenance_categories';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<MaintenanceCategoryRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('interval_km')) {
+      context.handle(
+          _intervalKmMeta,
+          intervalKm.isAcceptableOrUnknown(
+              data['interval_km']!, _intervalKmMeta));
+    }
+    if (data.containsKey('interval_months')) {
+      context.handle(
+          _intervalMonthsMeta,
+          intervalMonths.isAcceptableOrUnknown(
+              data['interval_months']!, _intervalMonthsMeta));
+    }
+    if (data.containsKey('is_custom_part')) {
+      context.handle(
+          _isCustomPartMeta,
+          isCustomPart.isAcceptableOrUnknown(
+              data['is_custom_part']!, _isCustomPartMeta));
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta,
+          sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MaintenanceCategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaintenanceCategoryRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      intervalKm: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}interval_km']),
+      intervalMonths: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}interval_months']),
+      isCustomPart: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_custom_part'])!,
+      sortOrder: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+    );
+  }
+
+  @override
+  $MaintenanceCategoriesTable createAlias(String alias) {
+    return $MaintenanceCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class MaintenanceCategoryRow extends DataClass
+    implements Insertable<MaintenanceCategoryRow> {
+  final String id;
+  final String name;
+  final int? intervalKm;
+  final int? intervalMonths;
+  final bool isCustomPart;
+  final int sortOrder;
+  const MaintenanceCategoryRow(
+      {required this.id,
+      required this.name,
+      this.intervalKm,
+      this.intervalMonths,
+      required this.isCustomPart,
+      required this.sortOrder});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || intervalKm != null) {
+      map['interval_km'] = Variable<int>(intervalKm);
+    }
+    if (!nullToAbsent || intervalMonths != null) {
+      map['interval_months'] = Variable<int>(intervalMonths);
+    }
+    map['is_custom_part'] = Variable<bool>(isCustomPart);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  MaintenanceCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return MaintenanceCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      intervalKm: intervalKm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(intervalKm),
+      intervalMonths: intervalMonths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(intervalMonths),
+      isCustomPart: Value(isCustomPart),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory MaintenanceCategoryRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaintenanceCategoryRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      intervalKm: serializer.fromJson<int?>(json['intervalKm']),
+      intervalMonths: serializer.fromJson<int?>(json['intervalMonths']),
+      isCustomPart: serializer.fromJson<bool>(json['isCustomPart']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'intervalKm': serializer.toJson<int?>(intervalKm),
+      'intervalMonths': serializer.toJson<int?>(intervalMonths),
+      'isCustomPart': serializer.toJson<bool>(isCustomPart),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  MaintenanceCategoryRow copyWith(
+          {String? id,
+          String? name,
+          Value<int?> intervalKm = const Value.absent(),
+          Value<int?> intervalMonths = const Value.absent(),
+          bool? isCustomPart,
+          int? sortOrder}) =>
+      MaintenanceCategoryRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        intervalKm: intervalKm.present ? intervalKm.value : this.intervalKm,
+        intervalMonths:
+            intervalMonths.present ? intervalMonths.value : this.intervalMonths,
+        isCustomPart: isCustomPart ?? this.isCustomPart,
+        sortOrder: sortOrder ?? this.sortOrder,
+      );
+  MaintenanceCategoryRow copyWithCompanion(
+      MaintenanceCategoriesCompanion data) {
+    return MaintenanceCategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      intervalKm:
+          data.intervalKm.present ? data.intervalKm.value : this.intervalKm,
+      intervalMonths: data.intervalMonths.present
+          ? data.intervalMonths.value
+          : this.intervalMonths,
+      isCustomPart: data.isCustomPart.present
+          ? data.isCustomPart.value
+          : this.isCustomPart,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceCategoryRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('intervalKm: $intervalKm, ')
+          ..write('intervalMonths: $intervalMonths, ')
+          ..write('isCustomPart: $isCustomPart, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id, name, intervalKm, intervalMonths, isCustomPart, sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaintenanceCategoryRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.intervalKm == this.intervalKm &&
+          other.intervalMonths == this.intervalMonths &&
+          other.isCustomPart == this.isCustomPart &&
+          other.sortOrder == this.sortOrder);
+}
+
+class MaintenanceCategoriesCompanion
+    extends UpdateCompanion<MaintenanceCategoryRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int?> intervalKm;
+  final Value<int?> intervalMonths;
+  final Value<bool> isCustomPart;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const MaintenanceCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.intervalKm = const Value.absent(),
+    this.intervalMonths = const Value.absent(),
+    this.isCustomPart = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MaintenanceCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    this.intervalKm = const Value.absent(),
+    this.intervalMonths = const Value.absent(),
+    this.isCustomPart = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name);
+  static Insertable<MaintenanceCategoryRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? intervalKm,
+    Expression<int>? intervalMonths,
+    Expression<bool>? isCustomPart,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (intervalKm != null) 'interval_km': intervalKm,
+      if (intervalMonths != null) 'interval_months': intervalMonths,
+      if (isCustomPart != null) 'is_custom_part': isCustomPart,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MaintenanceCategoriesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<int?>? intervalKm,
+      Value<int?>? intervalMonths,
+      Value<bool>? isCustomPart,
+      Value<int>? sortOrder,
+      Value<int>? rowid}) {
+    return MaintenanceCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      intervalKm: intervalKm ?? this.intervalKm,
+      intervalMonths: intervalMonths ?? this.intervalMonths,
+      isCustomPart: isCustomPart ?? this.isCustomPart,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (intervalKm.present) {
+      map['interval_km'] = Variable<int>(intervalKm.value);
+    }
+    if (intervalMonths.present) {
+      map['interval_months'] = Variable<int>(intervalMonths.value);
+    }
+    if (isCustomPart.present) {
+      map['is_custom_part'] = Variable<bool>(isCustomPart.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('intervalKm: $intervalKm, ')
+          ..write('intervalMonths: $intervalMonths, ')
+          ..write('isCustomPart: $isCustomPart, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MaintenanceRecordsTable extends MaintenanceRecords
+    with TableInfo<$MaintenanceRecordsTable, MaintenanceRecordRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MaintenanceRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<String> bikeId = GeneratedColumn<String>(
+      'bike_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES bikes (id) ON DELETE CASCADE'));
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+      'category_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES maintenance_categories (id)'));
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+      'date', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _mileageMeta =
+      const VerificationMeta('mileage');
+  @override
+  late final GeneratedColumn<int> mileage = GeneratedColumn<int>(
+      'mileage', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  @override
+  late final GeneratedColumnWithTypeConverter<WorkType, String> workType =
+      GeneratedColumn<String>('work_type', aliasedName, false,
+              type: DriftSqlType.string, requiredDuringInsert: true)
+          .withConverter<WorkType>($MaintenanceRecordsTable.$converterworkType);
+  static const VerificationMeta _shopNameMeta =
+      const VerificationMeta('shopName');
+  @override
+  late final GeneratedColumn<String> shopName = GeneratedColumn<String>(
+      'shop_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _costMeta = const VerificationMeta('cost');
+  @override
+  late final GeneratedColumn<int> cost = GeneratedColumn<int>(
+      'cost', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _partNameMeta =
+      const VerificationMeta('partName');
+  @override
+  late final GeneratedColumn<String> partName = GeneratedColumn<String>(
+      'part_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        bikeId,
+        categoryId,
+        date,
+        mileage,
+        workType,
+        shopName,
+        cost,
+        partName,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'maintenance_records';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<MaintenanceRecordRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bike_id')) {
+      context.handle(_bikeIdMeta,
+          bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta));
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+          _dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('mileage')) {
+      context.handle(_mileageMeta,
+          mileage.isAcceptableOrUnknown(data['mileage']!, _mileageMeta));
+    }
+    if (data.containsKey('shop_name')) {
+      context.handle(_shopNameMeta,
+          shopName.isAcceptableOrUnknown(data['shop_name']!, _shopNameMeta));
+    }
+    if (data.containsKey('cost')) {
+      context.handle(
+          _costMeta, cost.isAcceptableOrUnknown(data['cost']!, _costMeta));
+    }
+    if (data.containsKey('part_name')) {
+      context.handle(_partNameMeta,
+          partName.isAcceptableOrUnknown(data['part_name']!, _partNameMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MaintenanceRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaintenanceRecordRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      bikeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bike_id'])!,
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id'])!,
+      date: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
+      mileage: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}mileage']),
+      workType: $MaintenanceRecordsTable.$converterworkType.fromSql(
+          attachedDatabase.typeMapping
+              .read(DriftSqlType.string, data['${effectivePrefix}work_type'])!),
+      shopName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}shop_name']),
+      cost: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}cost']),
+      partName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}part_name']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $MaintenanceRecordsTable createAlias(String alias) {
+    return $MaintenanceRecordsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<WorkType, String, String> $converterworkType =
+      const EnumNameConverter<WorkType>(WorkType.values);
+}
+
+class MaintenanceRecordRow extends DataClass
+    implements Insertable<MaintenanceRecordRow> {
+  final String id;
+  final String bikeId;
+  final String categoryId;
+  final DateTime date;
+  final int? mileage;
+  final WorkType workType;
+  final String? shopName;
+  final int? cost;
+  final String? partName;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const MaintenanceRecordRow(
+      {required this.id,
+      required this.bikeId,
+      required this.categoryId,
+      required this.date,
+      this.mileage,
+      required this.workType,
+      this.shopName,
+      this.cost,
+      this.partName,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bike_id'] = Variable<String>(bikeId);
+    map['category_id'] = Variable<String>(categoryId);
+    map['date'] = Variable<DateTime>(date);
+    if (!nullToAbsent || mileage != null) {
+      map['mileage'] = Variable<int>(mileage);
+    }
+    {
+      map['work_type'] = Variable<String>(
+          $MaintenanceRecordsTable.$converterworkType.toSql(workType));
+    }
+    if (!nullToAbsent || shopName != null) {
+      map['shop_name'] = Variable<String>(shopName);
+    }
+    if (!nullToAbsent || cost != null) {
+      map['cost'] = Variable<int>(cost);
+    }
+    if (!nullToAbsent || partName != null) {
+      map['part_name'] = Variable<String>(partName);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MaintenanceRecordsCompanion toCompanion(bool nullToAbsent) {
+    return MaintenanceRecordsCompanion(
+      id: Value(id),
+      bikeId: Value(bikeId),
+      categoryId: Value(categoryId),
+      date: Value(date),
+      mileage: mileage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mileage),
+      workType: Value(workType),
+      shopName: shopName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shopName),
+      cost: cost == null && nullToAbsent ? const Value.absent() : Value(cost),
+      partName: partName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(partName),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MaintenanceRecordRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaintenanceRecordRow(
+      id: serializer.fromJson<String>(json['id']),
+      bikeId: serializer.fromJson<String>(json['bikeId']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      mileage: serializer.fromJson<int?>(json['mileage']),
+      workType: $MaintenanceRecordsTable.$converterworkType
+          .fromJson(serializer.fromJson<String>(json['workType'])),
+      shopName: serializer.fromJson<String?>(json['shopName']),
+      cost: serializer.fromJson<int?>(json['cost']),
+      partName: serializer.fromJson<String?>(json['partName']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bikeId': serializer.toJson<String>(bikeId),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'date': serializer.toJson<DateTime>(date),
+      'mileage': serializer.toJson<int?>(mileage),
+      'workType': serializer.toJson<String>(
+          $MaintenanceRecordsTable.$converterworkType.toJson(workType)),
+      'shopName': serializer.toJson<String?>(shopName),
+      'cost': serializer.toJson<int?>(cost),
+      'partName': serializer.toJson<String?>(partName),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MaintenanceRecordRow copyWith(
+          {String? id,
+          String? bikeId,
+          String? categoryId,
+          DateTime? date,
+          Value<int?> mileage = const Value.absent(),
+          WorkType? workType,
+          Value<String?> shopName = const Value.absent(),
+          Value<int?> cost = const Value.absent(),
+          Value<String?> partName = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      MaintenanceRecordRow(
+        id: id ?? this.id,
+        bikeId: bikeId ?? this.bikeId,
+        categoryId: categoryId ?? this.categoryId,
+        date: date ?? this.date,
+        mileage: mileage.present ? mileage.value : this.mileage,
+        workType: workType ?? this.workType,
+        shopName: shopName.present ? shopName.value : this.shopName,
+        cost: cost.present ? cost.value : this.cost,
+        partName: partName.present ? partName.value : this.partName,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  MaintenanceRecordRow copyWithCompanion(MaintenanceRecordsCompanion data) {
+    return MaintenanceRecordRow(
+      id: data.id.present ? data.id.value : this.id,
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      date: data.date.present ? data.date.value : this.date,
+      mileage: data.mileage.present ? data.mileage.value : this.mileage,
+      workType: data.workType.present ? data.workType.value : this.workType,
+      shopName: data.shopName.present ? data.shopName.value : this.shopName,
+      cost: data.cost.present ? data.cost.value : this.cost,
+      partName: data.partName.present ? data.partName.value : this.partName,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceRecordRow(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('date: $date, ')
+          ..write('mileage: $mileage, ')
+          ..write('workType: $workType, ')
+          ..write('shopName: $shopName, ')
+          ..write('cost: $cost, ')
+          ..write('partName: $partName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, bikeId, categoryId, date, mileage,
+      workType, shopName, cost, partName, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaintenanceRecordRow &&
+          other.id == this.id &&
+          other.bikeId == this.bikeId &&
+          other.categoryId == this.categoryId &&
+          other.date == this.date &&
+          other.mileage == this.mileage &&
+          other.workType == this.workType &&
+          other.shopName == this.shopName &&
+          other.cost == this.cost &&
+          other.partName == this.partName &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MaintenanceRecordsCompanion
+    extends UpdateCompanion<MaintenanceRecordRow> {
+  final Value<String> id;
+  final Value<String> bikeId;
+  final Value<String> categoryId;
+  final Value<DateTime> date;
+  final Value<int?> mileage;
+  final Value<WorkType> workType;
+  final Value<String?> shopName;
+  final Value<int?> cost;
+  final Value<String?> partName;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MaintenanceRecordsCompanion({
+    this.id = const Value.absent(),
+    this.bikeId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.mileage = const Value.absent(),
+    this.workType = const Value.absent(),
+    this.shopName = const Value.absent(),
+    this.cost = const Value.absent(),
+    this.partName = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MaintenanceRecordsCompanion.insert({
+    required String id,
+    required String bikeId,
+    required String categoryId,
+    required DateTime date,
+    this.mileage = const Value.absent(),
+    required WorkType workType,
+    this.shopName = const Value.absent(),
+    this.cost = const Value.absent(),
+    this.partName = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        bikeId = Value(bikeId),
+        categoryId = Value(categoryId),
+        date = Value(date),
+        workType = Value(workType),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<MaintenanceRecordRow> custom({
+    Expression<String>? id,
+    Expression<String>? bikeId,
+    Expression<String>? categoryId,
+    Expression<DateTime>? date,
+    Expression<int>? mileage,
+    Expression<String>? workType,
+    Expression<String>? shopName,
+    Expression<int>? cost,
+    Expression<String>? partName,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bikeId != null) 'bike_id': bikeId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (date != null) 'date': date,
+      if (mileage != null) 'mileage': mileage,
+      if (workType != null) 'work_type': workType,
+      if (shopName != null) 'shop_name': shopName,
+      if (cost != null) 'cost': cost,
+      if (partName != null) 'part_name': partName,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MaintenanceRecordsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? bikeId,
+      Value<String>? categoryId,
+      Value<DateTime>? date,
+      Value<int?>? mileage,
+      Value<WorkType>? workType,
+      Value<String?>? shopName,
+      Value<int?>? cost,
+      Value<String?>? partName,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return MaintenanceRecordsCompanion(
+      id: id ?? this.id,
+      bikeId: bikeId ?? this.bikeId,
+      categoryId: categoryId ?? this.categoryId,
+      date: date ?? this.date,
+      mileage: mileage ?? this.mileage,
+      workType: workType ?? this.workType,
+      shopName: shopName ?? this.shopName,
+      cost: cost ?? this.cost,
+      partName: partName ?? this.partName,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bikeId.present) {
+      map['bike_id'] = Variable<String>(bikeId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (mileage.present) {
+      map['mileage'] = Variable<int>(mileage.value);
+    }
+    if (workType.present) {
+      map['work_type'] = Variable<String>(
+          $MaintenanceRecordsTable.$converterworkType.toSql(workType.value));
+    }
+    if (shopName.present) {
+      map['shop_name'] = Variable<String>(shopName.value);
+    }
+    if (cost.present) {
+      map['cost'] = Variable<int>(cost.value);
+    }
+    if (partName.present) {
+      map['part_name'] = Variable<String>(partName.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('date: $date, ')
+          ..write('mileage: $mileage, ')
+          ..write('workType: $workType, ')
+          ..write('shopName: $shopName, ')
+          ..write('cost: $cost, ')
+          ..write('partName: $partName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MaintenanceCommentsTable extends MaintenanceComments
+    with TableInfo<$MaintenanceCommentsTable, MaintenanceCommentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MaintenanceCommentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _recordIdMeta =
+      const VerificationMeta('recordId');
+  @override
+  late final GeneratedColumn<String> recordId = GeneratedColumn<String>(
+      'record_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES maintenance_records (id) ON DELETE CASCADE'));
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+      'body', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [recordId, body, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'maintenance_comments';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<MaintenanceCommentRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('record_id')) {
+      context.handle(_recordIdMeta,
+          recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta));
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+          _bodyMeta, body.isAcceptableOrUnknown(data['body']!, _bodyMeta));
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {recordId};
+  @override
+  MaintenanceCommentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaintenanceCommentRow(
+      recordId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}record_id'])!,
+      body: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}body'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $MaintenanceCommentsTable createAlias(String alias) {
+    return $MaintenanceCommentsTable(attachedDatabase, alias);
+  }
+}
+
+class MaintenanceCommentRow extends DataClass
+    implements Insertable<MaintenanceCommentRow> {
+  final String recordId;
+  final String body;
+  final DateTime updatedAt;
+  const MaintenanceCommentRow(
+      {required this.recordId, required this.body, required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['record_id'] = Variable<String>(recordId);
+    map['body'] = Variable<String>(body);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MaintenanceCommentsCompanion toCompanion(bool nullToAbsent) {
+    return MaintenanceCommentsCompanion(
+      recordId: Value(recordId),
+      body: Value(body),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MaintenanceCommentRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaintenanceCommentRow(
+      recordId: serializer.fromJson<String>(json['recordId']),
+      body: serializer.fromJson<String>(json['body']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'recordId': serializer.toJson<String>(recordId),
+      'body': serializer.toJson<String>(body),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MaintenanceCommentRow copyWith(
+          {String? recordId, String? body, DateTime? updatedAt}) =>
+      MaintenanceCommentRow(
+        recordId: recordId ?? this.recordId,
+        body: body ?? this.body,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  MaintenanceCommentRow copyWithCompanion(MaintenanceCommentsCompanion data) {
+    return MaintenanceCommentRow(
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      body: data.body.present ? data.body.value : this.body,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceCommentRow(')
+          ..write('recordId: $recordId, ')
+          ..write('body: $body, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(recordId, body, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaintenanceCommentRow &&
+          other.recordId == this.recordId &&
+          other.body == this.body &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MaintenanceCommentsCompanion
+    extends UpdateCompanion<MaintenanceCommentRow> {
+  final Value<String> recordId;
+  final Value<String> body;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MaintenanceCommentsCompanion({
+    this.recordId = const Value.absent(),
+    this.body = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MaintenanceCommentsCompanion.insert({
+    required String recordId,
+    required String body,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : recordId = Value(recordId),
+        body = Value(body),
+        updatedAt = Value(updatedAt);
+  static Insertable<MaintenanceCommentRow> custom({
+    Expression<String>? recordId,
+    Expression<String>? body,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (recordId != null) 'record_id': recordId,
+      if (body != null) 'body': body,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MaintenanceCommentsCompanion copyWith(
+      {Value<String>? recordId,
+      Value<String>? body,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return MaintenanceCommentsCompanion(
+      recordId: recordId ?? this.recordId,
+      body: body ?? this.body,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (recordId.present) {
+      map['record_id'] = Variable<String>(recordId.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceCommentsCompanion(')
+          ..write('recordId: $recordId, ')
+          ..write('body: $body, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BikesTable bikes = $BikesTable(this);
+  late final $MaintenanceCategoriesTable maintenanceCategories =
+      $MaintenanceCategoriesTable(this);
+  late final $MaintenanceRecordsTable maintenanceRecords =
+      $MaintenanceRecordsTable(this);
+  late final $MaintenanceCommentsTable maintenanceComments =
+      $MaintenanceCommentsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [bikes];
+  List<DatabaseSchemaEntity> get allSchemaEntities =>
+      [bikes, maintenanceCategories, maintenanceRecords, maintenanceComments];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
+        [
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('bikes',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('maintenance_records', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('maintenance_records',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('maintenance_comments', kind: UpdateKind.delete),
+            ],
+          ),
+        ],
+      );
 }
 
 typedef $$BikesTableCreateCompanionBuilder = BikesCompanion Function({
@@ -793,6 +1977,28 @@ typedef $$BikesTableUpdateCompanionBuilder = BikesCompanion Function({
   Value<DateTime> updatedAt,
   Value<int> rowid,
 });
+
+final class $$BikesTableReferences
+    extends BaseReferences<_$AppDatabase, $BikesTable, BikeRow> {
+  $$BikesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MaintenanceRecordsTable,
+      List<MaintenanceRecordRow>> _maintenanceRecordsRefsTable(
+          _$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(db.maintenanceRecords,
+          aliasName: 'bikes__id__maintenance_records__bike_id');
+
+  $$MaintenanceRecordsTableProcessedTableManager get maintenanceRecordsRefs {
+    final manager =
+        $$MaintenanceRecordsTableTableManager($_db, $_db.maintenanceRecords)
+            .filter((f) => f.bikeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_maintenanceRecordsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
 
 class $$BikesTableFilterComposer extends Composer<_$AppDatabase, $BikesTable> {
   $$BikesTableFilterComposer({
@@ -847,6 +2053,27 @@ class $$BikesTableFilterComposer extends Composer<_$AppDatabase, $BikesTable> {
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> maintenanceRecordsRefs(
+      Expression<bool> Function($$MaintenanceRecordsTableFilterComposer f) f) {
+    final $$MaintenanceRecordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.maintenanceRecords,
+        getReferencedColumn: (t) => t.bikeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MaintenanceRecordsTableFilterComposer(
+              $db: $db,
+              $table: $db.maintenanceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$BikesTableOrderingComposer
@@ -964,6 +2191,28 @@ class $$BikesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> maintenanceRecordsRefs<T extends Object>(
+      Expression<T> Function($$MaintenanceRecordsTableAnnotationComposer a) f) {
+    final $$MaintenanceRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.maintenanceRecords,
+            getReferencedColumn: (t) => t.bikeId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceRecordsTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.maintenanceRecords,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
 }
 
 class $$BikesTableTableManager extends RootTableManager<
@@ -975,9 +2224,9 @@ class $$BikesTableTableManager extends RootTableManager<
     $$BikesTableAnnotationComposer,
     $$BikesTableCreateCompanionBuilder,
     $$BikesTableUpdateCompanionBuilder,
-    (BikeRow, BaseReferences<_$AppDatabase, $BikesTable, BikeRow>),
+    (BikeRow, $$BikesTableReferences),
     BikeRow,
-    PrefetchHooks Function()> {
+    PrefetchHooks Function({bool maintenanceRecordsRefs})> {
   $$BikesTableTableManager(_$AppDatabase db, $BikesTable table)
       : super(TableManagerState(
           db: db,
@@ -1061,9 +2310,35 @@ class $$BikesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) =>
+                  (e.readTable(table), $$BikesTableReferences(db, table, e)))
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({maintenanceRecordsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (maintenanceRecordsRefs) db.maintenanceRecords
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (maintenanceRecordsRefs)
+                    await $_getPrefetchedData<BikeRow, $BikesTable,
+                            MaintenanceRecordRow>(
+                        currentTable: table,
+                        referencedTable: $$BikesTableReferences
+                            ._maintenanceRecordsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$BikesTableReferences(db, table, p0)
+                                .maintenanceRecordsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.bikeId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
         ));
 }
 
@@ -1076,13 +2351,1090 @@ typedef $$BikesTableProcessedTableManager = ProcessedTableManager<
     $$BikesTableAnnotationComposer,
     $$BikesTableCreateCompanionBuilder,
     $$BikesTableUpdateCompanionBuilder,
-    (BikeRow, BaseReferences<_$AppDatabase, $BikesTable, BikeRow>),
+    (BikeRow, $$BikesTableReferences),
     BikeRow,
-    PrefetchHooks Function()>;
+    PrefetchHooks Function({bool maintenanceRecordsRefs})>;
+typedef $$MaintenanceCategoriesTableCreateCompanionBuilder
+    = MaintenanceCategoriesCompanion Function({
+  required String id,
+  required String name,
+  Value<int?> intervalKm,
+  Value<int?> intervalMonths,
+  Value<bool> isCustomPart,
+  Value<int> sortOrder,
+  Value<int> rowid,
+});
+typedef $$MaintenanceCategoriesTableUpdateCompanionBuilder
+    = MaintenanceCategoriesCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int?> intervalKm,
+  Value<int?> intervalMonths,
+  Value<bool> isCustomPart,
+  Value<int> sortOrder,
+  Value<int> rowid,
+});
+
+final class $$MaintenanceCategoriesTableReferences extends BaseReferences<
+    _$AppDatabase, $MaintenanceCategoriesTable, MaintenanceCategoryRow> {
+  $$MaintenanceCategoriesTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MaintenanceRecordsTable,
+      List<MaintenanceRecordRow>> _maintenanceRecordsRefsTable(
+          _$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(db.maintenanceRecords,
+          aliasName:
+              'maintenance_categories__id__maintenance_records__category_id');
+
+  $$MaintenanceRecordsTableProcessedTableManager get maintenanceRecordsRefs {
+    final manager = $$MaintenanceRecordsTableTableManager(
+            $_db, $_db.maintenanceRecords)
+        .filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_maintenanceRecordsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$MaintenanceCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $MaintenanceCategoriesTable> {
+  $$MaintenanceCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get intervalKm => $composableBuilder(
+      column: $table.intervalKm, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get intervalMonths => $composableBuilder(
+      column: $table.intervalMonths,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isCustomPart => $composableBuilder(
+      column: $table.isCustomPart, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> maintenanceRecordsRefs(
+      Expression<bool> Function($$MaintenanceRecordsTableFilterComposer f) f) {
+    final $$MaintenanceRecordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.maintenanceRecords,
+        getReferencedColumn: (t) => t.categoryId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MaintenanceRecordsTableFilterComposer(
+              $db: $db,
+              $table: $db.maintenanceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$MaintenanceCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MaintenanceCategoriesTable> {
+  $$MaintenanceCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get intervalKm => $composableBuilder(
+      column: $table.intervalKm, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get intervalMonths => $composableBuilder(
+      column: $table.intervalMonths,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isCustomPart => $composableBuilder(
+      column: $table.isCustomPart,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+      column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+}
+
+class $$MaintenanceCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MaintenanceCategoriesTable> {
+  $$MaintenanceCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get intervalKm => $composableBuilder(
+      column: $table.intervalKm, builder: (column) => column);
+
+  GeneratedColumn<int> get intervalMonths => $composableBuilder(
+      column: $table.intervalMonths, builder: (column) => column);
+
+  GeneratedColumn<bool> get isCustomPart => $composableBuilder(
+      column: $table.isCustomPart, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  Expression<T> maintenanceRecordsRefs<T extends Object>(
+      Expression<T> Function($$MaintenanceRecordsTableAnnotationComposer a) f) {
+    final $$MaintenanceRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.maintenanceRecords,
+            getReferencedColumn: (t) => t.categoryId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceRecordsTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.maintenanceRecords,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
+}
+
+class $$MaintenanceCategoriesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MaintenanceCategoriesTable,
+    MaintenanceCategoryRow,
+    $$MaintenanceCategoriesTableFilterComposer,
+    $$MaintenanceCategoriesTableOrderingComposer,
+    $$MaintenanceCategoriesTableAnnotationComposer,
+    $$MaintenanceCategoriesTableCreateCompanionBuilder,
+    $$MaintenanceCategoriesTableUpdateCompanionBuilder,
+    (MaintenanceCategoryRow, $$MaintenanceCategoriesTableReferences),
+    MaintenanceCategoryRow,
+    PrefetchHooks Function({bool maintenanceRecordsRefs})> {
+  $$MaintenanceCategoriesTableTableManager(
+      _$AppDatabase db, $MaintenanceCategoriesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MaintenanceCategoriesTableFilterComposer(
+                  $db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MaintenanceCategoriesTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MaintenanceCategoriesTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int?> intervalKm = const Value.absent(),
+            Value<int?> intervalMonths = const Value.absent(),
+            Value<bool> isCustomPart = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaintenanceCategoriesCompanion(
+            id: id,
+            name: name,
+            intervalKm: intervalKm,
+            intervalMonths: intervalMonths,
+            isCustomPart: isCustomPart,
+            sortOrder: sortOrder,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            Value<int?> intervalKm = const Value.absent(),
+            Value<int?> intervalMonths = const Value.absent(),
+            Value<bool> isCustomPart = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaintenanceCategoriesCompanion.insert(
+            id: id,
+            name: name,
+            intervalKm: intervalKm,
+            intervalMonths: intervalMonths,
+            isCustomPart: isCustomPart,
+            sortOrder: sortOrder,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$MaintenanceCategoriesTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({maintenanceRecordsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (maintenanceRecordsRefs) db.maintenanceRecords
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (maintenanceRecordsRefs)
+                    await $_getPrefetchedData<MaintenanceCategoryRow,
+                            $MaintenanceCategoriesTable, MaintenanceRecordRow>(
+                        currentTable: table,
+                        referencedTable: $$MaintenanceCategoriesTableReferences
+                            ._maintenanceRecordsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$MaintenanceCategoriesTableReferences(
+                                    db, table, p0)
+                                .maintenanceRecordsRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.categoryId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MaintenanceCategoriesTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $MaintenanceCategoriesTable,
+        MaintenanceCategoryRow,
+        $$MaintenanceCategoriesTableFilterComposer,
+        $$MaintenanceCategoriesTableOrderingComposer,
+        $$MaintenanceCategoriesTableAnnotationComposer,
+        $$MaintenanceCategoriesTableCreateCompanionBuilder,
+        $$MaintenanceCategoriesTableUpdateCompanionBuilder,
+        (MaintenanceCategoryRow, $$MaintenanceCategoriesTableReferences),
+        MaintenanceCategoryRow,
+        PrefetchHooks Function({bool maintenanceRecordsRefs})>;
+typedef $$MaintenanceRecordsTableCreateCompanionBuilder
+    = MaintenanceRecordsCompanion Function({
+  required String id,
+  required String bikeId,
+  required String categoryId,
+  required DateTime date,
+  Value<int?> mileage,
+  required WorkType workType,
+  Value<String?> shopName,
+  Value<int?> cost,
+  Value<String?> partName,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$MaintenanceRecordsTableUpdateCompanionBuilder
+    = MaintenanceRecordsCompanion Function({
+  Value<String> id,
+  Value<String> bikeId,
+  Value<String> categoryId,
+  Value<DateTime> date,
+  Value<int?> mileage,
+  Value<WorkType> workType,
+  Value<String?> shopName,
+  Value<int?> cost,
+  Value<String?> partName,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$MaintenanceRecordsTableReferences extends BaseReferences<
+    _$AppDatabase, $MaintenanceRecordsTable, MaintenanceRecordRow> {
+  $$MaintenanceRecordsTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $BikesTable _bikeIdTable(_$AppDatabase db) =>
+      db.bikes.createAlias('maintenance_records__bike_id__bikes__id');
+
+  $$BikesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<String>('bike_id')!;
+
+    final manager = $$BikesTableTableManager($_db, $_db.bikes)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $MaintenanceCategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.maintenanceCategories.createAlias(
+          'maintenance_records__category_id__maintenance_categories__id');
+
+  $$MaintenanceCategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<String>('category_id')!;
+
+    final manager = $$MaintenanceCategoriesTableTableManager(
+            $_db, $_db.maintenanceCategories)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static MultiTypedResultKey<$MaintenanceCommentsTable,
+      List<MaintenanceCommentRow>> _maintenanceCommentsRefsTable(
+          _$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(db.maintenanceComments,
+          aliasName:
+              'maintenance_records__id__maintenance_comments__record_id');
+
+  $$MaintenanceCommentsTableProcessedTableManager get maintenanceCommentsRefs {
+    final manager = $$MaintenanceCommentsTableTableManager(
+            $_db, $_db.maintenanceComments)
+        .filter((f) => f.recordId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_maintenanceCommentsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$MaintenanceRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $MaintenanceRecordsTable> {
+  $$MaintenanceRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get mileage => $composableBuilder(
+      column: $table.mileage, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<WorkType, WorkType, String> get workType =>
+      $composableBuilder(
+          column: $table.workType,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<String> get shopName => $composableBuilder(
+      column: $table.shopName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get cost => $composableBuilder(
+      column: $table.cost, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get partName => $composableBuilder(
+      column: $table.partName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$BikesTableFilterComposer get bikeId {
+    final $$BikesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableFilterComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MaintenanceCategoriesTableFilterComposer get categoryId {
+    final $$MaintenanceCategoriesTableFilterComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $db.maintenanceCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCategoriesTableFilterComposer(
+                  $db: $db,
+                  $table: $db.maintenanceCategories,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+
+  Expression<bool> maintenanceCommentsRefs(
+      Expression<bool> Function($$MaintenanceCommentsTableFilterComposer f) f) {
+    final $$MaintenanceCommentsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.maintenanceComments,
+        getReferencedColumn: (t) => t.recordId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MaintenanceCommentsTableFilterComposer(
+              $db: $db,
+              $table: $db.maintenanceComments,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$MaintenanceRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MaintenanceRecordsTable> {
+  $$MaintenanceRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get mileage => $composableBuilder(
+      column: $table.mileage, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get workType => $composableBuilder(
+      column: $table.workType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get shopName => $composableBuilder(
+      column: $table.shopName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get cost => $composableBuilder(
+      column: $table.cost, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get partName => $composableBuilder(
+      column: $table.partName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$BikesTableOrderingComposer get bikeId {
+    final $$BikesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableOrderingComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MaintenanceCategoriesTableOrderingComposer get categoryId {
+    final $$MaintenanceCategoriesTableOrderingComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $db.maintenanceCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCategoriesTableOrderingComposer(
+                  $db: $db,
+                  $table: $db.maintenanceCategories,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+}
+
+class $$MaintenanceRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MaintenanceRecordsTable> {
+  $$MaintenanceRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<int> get mileage =>
+      $composableBuilder(column: $table.mileage, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<WorkType, String> get workType =>
+      $composableBuilder(column: $table.workType, builder: (column) => column);
+
+  GeneratedColumn<String> get shopName =>
+      $composableBuilder(column: $table.shopName, builder: (column) => column);
+
+  GeneratedColumn<int> get cost =>
+      $composableBuilder(column: $table.cost, builder: (column) => column);
+
+  GeneratedColumn<String> get partName =>
+      $composableBuilder(column: $table.partName, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$BikesTableAnnotationComposer get bikeId {
+    final $$BikesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MaintenanceCategoriesTableAnnotationComposer get categoryId {
+    final $$MaintenanceCategoriesTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $db.maintenanceCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCategoriesTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.maintenanceCategories,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+
+  Expression<T> maintenanceCommentsRefs<T extends Object>(
+      Expression<T> Function($$MaintenanceCommentsTableAnnotationComposer a)
+          f) {
+    final $$MaintenanceCommentsTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.maintenanceComments,
+            getReferencedColumn: (t) => t.recordId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCommentsTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.maintenanceComments,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
+}
+
+class $$MaintenanceRecordsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MaintenanceRecordsTable,
+    MaintenanceRecordRow,
+    $$MaintenanceRecordsTableFilterComposer,
+    $$MaintenanceRecordsTableOrderingComposer,
+    $$MaintenanceRecordsTableAnnotationComposer,
+    $$MaintenanceRecordsTableCreateCompanionBuilder,
+    $$MaintenanceRecordsTableUpdateCompanionBuilder,
+    (MaintenanceRecordRow, $$MaintenanceRecordsTableReferences),
+    MaintenanceRecordRow,
+    PrefetchHooks Function(
+        {bool bikeId, bool categoryId, bool maintenanceCommentsRefs})> {
+  $$MaintenanceRecordsTableTableManager(
+      _$AppDatabase db, $MaintenanceRecordsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MaintenanceRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MaintenanceRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MaintenanceRecordsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> bikeId = const Value.absent(),
+            Value<String> categoryId = const Value.absent(),
+            Value<DateTime> date = const Value.absent(),
+            Value<int?> mileage = const Value.absent(),
+            Value<WorkType> workType = const Value.absent(),
+            Value<String?> shopName = const Value.absent(),
+            Value<int?> cost = const Value.absent(),
+            Value<String?> partName = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaintenanceRecordsCompanion(
+            id: id,
+            bikeId: bikeId,
+            categoryId: categoryId,
+            date: date,
+            mileage: mileage,
+            workType: workType,
+            shopName: shopName,
+            cost: cost,
+            partName: partName,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String bikeId,
+            required String categoryId,
+            required DateTime date,
+            Value<int?> mileage = const Value.absent(),
+            required WorkType workType,
+            Value<String?> shopName = const Value.absent(),
+            Value<int?> cost = const Value.absent(),
+            Value<String?> partName = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaintenanceRecordsCompanion.insert(
+            id: id,
+            bikeId: bikeId,
+            categoryId: categoryId,
+            date: date,
+            mileage: mileage,
+            workType: workType,
+            shopName: shopName,
+            cost: cost,
+            partName: partName,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$MaintenanceRecordsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {bikeId = false,
+              categoryId = false,
+              maintenanceCommentsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (maintenanceCommentsRefs) db.maintenanceComments
+              ],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (bikeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.bikeId,
+                    referencedTable:
+                        $$MaintenanceRecordsTableReferences._bikeIdTable(db),
+                    referencedColumn:
+                        $$MaintenanceRecordsTableReferences._bikeIdTable(db).id,
+                  ) as T;
+                }
+                if (categoryId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.categoryId,
+                    referencedTable: $$MaintenanceRecordsTableReferences
+                        ._categoryIdTable(db),
+                    referencedColumn: $$MaintenanceRecordsTableReferences
+                        ._categoryIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (maintenanceCommentsRefs)
+                    await $_getPrefetchedData<MaintenanceRecordRow,
+                            $MaintenanceRecordsTable, MaintenanceCommentRow>(
+                        currentTable: table,
+                        referencedTable: $$MaintenanceRecordsTableReferences
+                            ._maintenanceCommentsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$MaintenanceRecordsTableReferences(db, table, p0)
+                                .maintenanceCommentsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.recordId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MaintenanceRecordsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MaintenanceRecordsTable,
+    MaintenanceRecordRow,
+    $$MaintenanceRecordsTableFilterComposer,
+    $$MaintenanceRecordsTableOrderingComposer,
+    $$MaintenanceRecordsTableAnnotationComposer,
+    $$MaintenanceRecordsTableCreateCompanionBuilder,
+    $$MaintenanceRecordsTableUpdateCompanionBuilder,
+    (MaintenanceRecordRow, $$MaintenanceRecordsTableReferences),
+    MaintenanceRecordRow,
+    PrefetchHooks Function(
+        {bool bikeId, bool categoryId, bool maintenanceCommentsRefs})>;
+typedef $$MaintenanceCommentsTableCreateCompanionBuilder
+    = MaintenanceCommentsCompanion Function({
+  required String recordId,
+  required String body,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$MaintenanceCommentsTableUpdateCompanionBuilder
+    = MaintenanceCommentsCompanion Function({
+  Value<String> recordId,
+  Value<String> body,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$MaintenanceCommentsTableReferences extends BaseReferences<
+    _$AppDatabase, $MaintenanceCommentsTable, MaintenanceCommentRow> {
+  $$MaintenanceCommentsTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $MaintenanceRecordsTable _recordIdTable(_$AppDatabase db) => db
+      .maintenanceRecords
+      .createAlias('maintenance_comments__record_id__maintenance_records__id');
+
+  $$MaintenanceRecordsTableProcessedTableManager get recordId {
+    final $_column = $_itemColumn<String>('record_id')!;
+
+    final manager =
+        $$MaintenanceRecordsTableTableManager($_db, $_db.maintenanceRecords)
+            .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recordIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$MaintenanceCommentsTableFilterComposer
+    extends Composer<_$AppDatabase, $MaintenanceCommentsTable> {
+  $$MaintenanceCommentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get body => $composableBuilder(
+      column: $table.body, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$MaintenanceRecordsTableFilterComposer get recordId {
+    final $$MaintenanceRecordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.recordId,
+        referencedTable: $db.maintenanceRecords,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MaintenanceRecordsTableFilterComposer(
+              $db: $db,
+              $table: $db.maintenanceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$MaintenanceCommentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MaintenanceCommentsTable> {
+  $$MaintenanceCommentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get body => $composableBuilder(
+      column: $table.body, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$MaintenanceRecordsTableOrderingComposer get recordId {
+    final $$MaintenanceRecordsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.recordId,
+        referencedTable: $db.maintenanceRecords,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MaintenanceRecordsTableOrderingComposer(
+              $db: $db,
+              $table: $db.maintenanceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$MaintenanceCommentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MaintenanceCommentsTable> {
+  $$MaintenanceCommentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$MaintenanceRecordsTableAnnotationComposer get recordId {
+    final $$MaintenanceRecordsTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.recordId,
+            referencedTable: $db.maintenanceRecords,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceRecordsTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.maintenanceRecords,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+}
+
+class $$MaintenanceCommentsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MaintenanceCommentsTable,
+    MaintenanceCommentRow,
+    $$MaintenanceCommentsTableFilterComposer,
+    $$MaintenanceCommentsTableOrderingComposer,
+    $$MaintenanceCommentsTableAnnotationComposer,
+    $$MaintenanceCommentsTableCreateCompanionBuilder,
+    $$MaintenanceCommentsTableUpdateCompanionBuilder,
+    (MaintenanceCommentRow, $$MaintenanceCommentsTableReferences),
+    MaintenanceCommentRow,
+    PrefetchHooks Function({bool recordId})> {
+  $$MaintenanceCommentsTableTableManager(
+      _$AppDatabase db, $MaintenanceCommentsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MaintenanceCommentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MaintenanceCommentsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MaintenanceCommentsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> recordId = const Value.absent(),
+            Value<String> body = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaintenanceCommentsCompanion(
+            recordId: recordId,
+            body: body,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String recordId,
+            required String body,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MaintenanceCommentsCompanion.insert(
+            recordId: recordId,
+            body: body,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$MaintenanceCommentsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({recordId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (recordId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.recordId,
+                    referencedTable:
+                        $$MaintenanceCommentsTableReferences._recordIdTable(db),
+                    referencedColumn: $$MaintenanceCommentsTableReferences
+                        ._recordIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MaintenanceCommentsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MaintenanceCommentsTable,
+    MaintenanceCommentRow,
+    $$MaintenanceCommentsTableFilterComposer,
+    $$MaintenanceCommentsTableOrderingComposer,
+    $$MaintenanceCommentsTableAnnotationComposer,
+    $$MaintenanceCommentsTableCreateCompanionBuilder,
+    $$MaintenanceCommentsTableUpdateCompanionBuilder,
+    (MaintenanceCommentRow, $$MaintenanceCommentsTableReferences),
+    MaintenanceCommentRow,
+    PrefetchHooks Function({bool recordId})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$BikesTableTableManager get bikes =>
       $$BikesTableTableManager(_db, _db.bikes);
+  $$MaintenanceCategoriesTableTableManager get maintenanceCategories =>
+      $$MaintenanceCategoriesTableTableManager(_db, _db.maintenanceCategories);
+  $$MaintenanceRecordsTableTableManager get maintenanceRecords =>
+      $$MaintenanceRecordsTableTableManager(_db, _db.maintenanceRecords);
+  $$MaintenanceCommentsTableTableManager get maintenanceComments =>
+      $$MaintenanceCommentsTableTableManager(_db, _db.maintenanceComments);
 }

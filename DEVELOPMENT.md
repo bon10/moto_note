@@ -23,6 +23,8 @@ motor_mentain/
 │   ├── features/                     # 機能ごとの画面とプロバイダー
 │   │   ├── bikes/
 │   │   ├── maintenance/
+│   │   │   ├── reminder.dart         # 次回メンテナンス時期の計算
+│   │   │   └── reminder_scheduler.dart # 通知の予約・表示
 │   │   ├── statistics/
 │   │   └── settings/
 │   └── shared/
@@ -32,11 +34,11 @@ motor_mentain/
 └── archive/supabase/                 # 廃止した Supabase 構成の記録
 ```
 
-`lib/models/maintenance_*.dart` は Supabase 構成のときのモデルのまま残っている。メンテナンス記録を実装するときに、端末内 DB に合わせて作り直す。
-
 ## データの保存先
 
 - **記録データ**：端末内の SQLite。DB ファイル名は `motor_mentain`（`AppDatabase` で指定）
+  - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
+  - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
 
 ## テーブルを変更したとき
@@ -57,7 +59,17 @@ dart run build_runner build --delete-conflicting-outputs --force-jit
 flutter test
 ```
 
-`test/bike_repository_test.dart` は、メモリ上の SQLite を使ってバイクの登録・更新・削除を確認する。端末やシミュレーターは不要。
+テストはメモリ上の SQLite を使うため、端末やシミュレーターは不要。
+
+| ファイル | 確認していること |
+|---|---|
+| `bike_repository_test.dart` | バイクの登録・更新・削除 |
+| `maintenance_repository_test.dart` | 記録の保存、感想の別テーブル保存、バイク削除時の連動削除、項目の削除制限 |
+| `reminder_test.dart` | 次回メンテナンス時期の計算 |
+| `reminder_scheduler_test.dart` | 通知の予約・取り消し・走行距離超過時の通知（通知の送り先は偽物に差し替え） |
+| `maintenance_screens_test.dart` | バイク詳細 → 記録の作成 → 詳細表示までの画面操作 |
+
+ウィジェットテストで drift の監視クエリを使う画面を扱うときは、`pumpAndSettle` を使わない。読み込み中の表示が残るとアニメーションが終わらず、テストがタイムアウトまで止まるため（`maintenance_screens_test.dart` の `_settle` を参照）。
 
 ## コード品質
 

@@ -48,7 +48,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // メンテナンス記録関連（/maintenance/new を先に置く理由はバイク関連と同じ）
       GoRoute(
         path: '/maintenance',
-        builder: (context, state) => const MaintenanceListScreen(),
+        builder: (context, state) => MaintenanceListScreen(
+          bikeId: state.uri.queryParameters['bikeId'],
+        ),
       ),
       GoRoute(
         path: '/maintenance/new',
