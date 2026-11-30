@@ -26,7 +26,7 @@
 | `SUPABASE_SETUP.md` | Supabase Cloud のプロジェクト作成手順 |
 | `OAUTH_SETUP.md` | Google・Apple 等のソーシャルログインの設定手順 |
 | `android_manifest_deeplink.xml` / `ios_info_plist_deeplink.xml` | OAuth ログイン後にアプリへ戻るためのディープリンク設定の断片 |
-| `.env.*` | Supabase の接続先 URL と anon key。`.env.development` はローカル Supabase 用、`.env.production` は値が未設定のひな形（`.gitignore` 対象のため Git 管理外） |
+| `.env.example`、`.env.production.example` | Supabase の接続先 URL と anon key のひな形。値の入った `.env.development` も以前はコミットされていたが、秘密情報を入れるファイルのため 2026-11-30 に履歴から削除した |
 | `pkce_signup_error.png` | 上記のサインアップエラーのスクリーンショット |
 
 ## 削除したアプリのコード
