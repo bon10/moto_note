@@ -5,13 +5,13 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:motor_mentain/core/database/app_database.dart';
-import 'package:motor_mentain/core/providers/database_provider.dart';
-import 'package:motor_mentain/core/router/app_router.dart';
-import 'package:motor_mentain/features/bikes/providers/bike_provider.dart';
-import 'package:motor_mentain/features/maintenance/providers/maintenance_provider.dart';
-import 'package:motor_mentain/features/maintenance/reminder_scheduler.dart';
-import 'package:motor_mentain/models/bike.dart';
+import 'package:moto_note/core/database/app_database.dart';
+import 'package:moto_note/core/providers/database_provider.dart';
+import 'package:moto_note/core/router/app_router.dart';
+import 'package:moto_note/features/bikes/providers/bike_provider.dart';
+import 'package:moto_note/features/maintenance/providers/maintenance_provider.dart';
+import 'package:moto_note/features/maintenance/reminder_scheduler.dart';
+import 'package:moto_note/models/bike.dart';
 
 import 'reminder_scheduler_test.dart' show FakeNotifier;
 

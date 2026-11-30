@@ -84,7 +84,7 @@ class MaintenanceComments extends Table {
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'motor_mentain'));
+      : super(executor ?? driftDatabase(name: 'moto_note'));
 
   /// 1: バイク / 2: メンテナンス記録を追加
   @override

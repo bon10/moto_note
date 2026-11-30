@@ -3,7 +3,7 @@
 ## プロジェクト構造
 
 ```
-motor_mentain/
+moto_note/
 ├── lib/
 │   ├── main.dart                     # エントリーポイント（画像保存先・通知の初期化）
 │   ├── core/
@@ -36,7 +36,7 @@ motor_mentain/
 
 ## データの保存先
 
-- **記録データ**：端末内の SQLite。DB ファイル名は `motor_mentain`（`AppDatabase` で指定）
+- **記録データ**：端末内の SQLite。DB ファイル名は `moto_note`（`AppDatabase` で指定）
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない

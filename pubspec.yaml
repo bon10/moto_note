@@ -1,5 +1,5 @@
-name: motor_mentain
-description: バイクメンテナンス管理アプリ
+name: moto_note
+description: バイクのメンテナンス記録と移動ログを残すアプリ
 publish_to: 'none'
 version: 1.0.0+1
 

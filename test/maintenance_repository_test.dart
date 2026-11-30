@@ -1,10 +1,10 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:motor_mentain/core/database/app_database.dart';
-import 'package:motor_mentain/features/bikes/providers/bike_provider.dart';
-import 'package:motor_mentain/features/maintenance/providers/maintenance_provider.dart';
-import 'package:motor_mentain/models/bike.dart';
-import 'package:motor_mentain/models/maintenance_record.dart';
+import 'package:moto_note/core/database/app_database.dart';
+import 'package:moto_note/features/bikes/providers/bike_provider.dart';
+import 'package:moto_note/features/maintenance/providers/maintenance_provider.dart';
+import 'package:moto_note/models/bike.dart';
+import 'package:moto_note/models/maintenance_record.dart';
 
 void main() {
   late AppDatabase db;
