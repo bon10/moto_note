@@ -34,23 +34,35 @@
 
 ## はじめかた
 
-前提：Flutter SDK、Xcode（iOS）または Android Studio（Android）
+前提：Flutter SDK 3.38 以上、Xcode（iOS）
 
 ```bash
 flutter pub get
 ```
 
-このリポジトリには、まだ `ios/` と `android/` のプラットフォーム用フォルダがない。初回だけ生成する。
+### iOS シミュレーターで起動する
+
+起動先のシミュレーターを指定して起動する。
 
 ```bash
-flutter create --platforms=ios,android .
+LANG=en_US.UTF-8 flutter run -d "iPhone 17"
 ```
 
-起動する。
+- `LANG=en_US.UTF-8` は、ターミナルの文字コードが UTF-8 でない場合に必要。CocoaPods が `Unicode Normalization not appropriate for ASCII-8BIT` で止まるため
+- シミュレーターの iOS は、Xcode と同じ世代のものを使う。Xcode 27 と iOS 17.4 のシミュレーターの組み合わせでは、タップやホームボタンの操作がシミュレーターに届かなかった。新しい iOS のシミュレーターは `xcodebuild -downloadPlatform iOS` で追加できる
+- `flutter build ios --simulator` は、Flutter 3.38.5 と Xcode 27 の組み合わせでは「Flutter.framework に arm64 x86_64 が含まれていない」というエラーで失敗する（原因は未確認）。`flutter run -d` で起動中のシミュレーターに直接入れる場合は起きない
+
+iOS の対象バージョンは 15.0 以上。Xcode 27 が、iOS 15.0 より古い OS を対象にしたビルドを受け付けないため。
+
+### Android
+
+まだ `android/` フォルダがない。動かすときは初回だけ生成する。
 
 ```bash
-flutter run
+flutter create --platforms=android .
 ```
+
+### Web
 
 Web（Chrome）では動かない。端末内 DB の Web 用設定をしていないため。
 
