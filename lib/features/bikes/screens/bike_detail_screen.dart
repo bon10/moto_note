@@ -6,6 +6,7 @@ import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
 import '../../../core/services/image_store.dart';
 import '../../maintenance/reminder_scheduler.dart';
+import '../../fuel/widgets/bike_fuel_section.dart';
 import '../../maintenance/widgets/bike_maintenance_section.dart';
 
 /// バイク詳細画面
@@ -78,6 +79,10 @@ class BikeDetailScreen extends ConsumerWidget {
 
           // 基本情報
           _buildBasicInfo(context, bike),
+
+          const Divider(height: 32),
+
+          BikeFuelSection(bikeId: bike.id),
 
           const Divider(height: 32),
 
@@ -231,7 +236,7 @@ class BikeDetailScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('バイクを削除'),
         content: const Text(
-          'このバイクを削除しますか？\n関連するメンテナンス記録もすべて削除されます。',
+          'このバイクを削除しますか？\n関連するメンテナンス記録と給油記録もすべて削除されます。',
         ),
         actions: [
           TextButton(

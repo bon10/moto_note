@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/bikes/screens/bike_list_screen.dart';
 import '../../features/bikes/screens/bike_detail_screen.dart';
 import '../../features/bikes/screens/bike_form_screen.dart';
+import '../../features/fuel/screens/fuel_economy_screen.dart';
+import '../../features/fuel/screens/fuel_form_screen.dart';
 import '../../features/maintenance/screens/maintenance_list_screen.dart';
 import '../../features/maintenance/screens/maintenance_detail_screen.dart';
 import '../../features/maintenance/screens/maintenance_form_screen.dart';
@@ -72,6 +74,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           final recordId = state.pathParameters['recordId']!;
           return MaintenanceFormScreen(recordId: recordId);
         },
+      ),
+
+      GoRoute(
+        path: '/bikes/:bikeId/fuel',
+        builder: (context, state) =>
+            FuelEconomyScreen(bikeId: state.pathParameters['bikeId']!),
+      ),
+
+      // 給油記録（/fuel/new を先に置く理由はバイク関連と同じ）
+      GoRoute(
+        path: '/fuel/new',
+        builder: (context, state) =>
+            FuelFormScreen(bikeId: state.uri.queryParameters['bikeId']),
+      ),
+      GoRoute(
+        path: '/fuel/:recordId/edit',
+        builder: (context, state) =>
+            FuelFormScreen(recordId: state.pathParameters['recordId']!),
       ),
 
       // 集計

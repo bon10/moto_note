@@ -22,6 +22,8 @@ moto_note/
 │   ├── models/                       # データモデル
 │   ├── features/                     # 機能ごとの画面とプロバイダー
 │   │   ├── bikes/
+│   │   ├── fuel/
+│   │   │   └── fuel_economy.dart     # 燃費の区間・平均・記録の前後比較の計算
 │   │   ├── maintenance/
 │   │   │   ├── reminder.dart         # 次回メンテナンス時期の計算
 │   │   │   └── reminder_scheduler.dart # 通知の予約・表示
@@ -38,6 +40,7 @@ moto_note/
 
 - **記録データ**：端末内の SQLite。DB ファイル名は `moto_note`（`AppDatabase` で指定）
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
+  - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
 
@@ -65,6 +68,8 @@ flutter test
 |---|---|
 | `bike_repository_test.dart` | バイクの登録・更新・削除 |
 | `maintenance_repository_test.dart` | 記録の保存、感想の別テーブル保存、バイク削除時の連動削除、項目の削除制限 |
+| `fuel_repository_test.dart` | 給油記録の保存・編集、バイクの走行距離の更新、バイク削除時の連動削除 |
+| `fuel_economy_test.dart` | 燃費の区間・平均燃費・平均単価・記録の前後比較の計算 |
 | `reminder_test.dart` | 次回メンテナンス時期の計算 |
 | `reminder_scheduler_test.dart` | 通知の予約・取り消し・走行距離超過時の通知（通知の送り先は偽物に差し替え） |
 | `maintenance_screens_test.dart` | バイク詳細 → 記録の作成 → 詳細表示までの画面操作 |
