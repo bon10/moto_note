@@ -78,17 +78,41 @@ class MaintenanceComments extends Table {
   Set<Column> get primaryKey => {recordId};
 }
 
+/// 給油記録。バイクを削除すると記録も消える
+@DataClassName('FuelRecordRow')
+class FuelRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get bikeId =>
+      text().references(Bikes, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get mileage => integer()();
+  RealColumn get liters => real()();
+  IntColumn get cost => integer().nullable()();
+  BoolColumn get isFullTank => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// 端末内に保存するアプリのデータベース
 @DriftDatabase(
-  tables: [Bikes, MaintenanceCategories, MaintenanceRecords, MaintenanceComments],
+  tables: [
+    Bikes,
+    MaintenanceCategories,
+    MaintenanceRecords,
+    MaintenanceComments,
+    FuelRecords,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
-  /// 1: バイク / 2: メンテナンス記録を追加
+  /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -102,6 +126,9 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(maintenanceRecords);
             await m.createTable(maintenanceComments);
             await _insertDefaultCategories();
+          }
+          if (from < 3) {
+            await m.createTable(fuelRecords);
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする
