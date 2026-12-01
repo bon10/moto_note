@@ -28,8 +28,9 @@ moto_note/
 │   │   │   ├── reminder.dart         # 次回メンテナンス時期の計算
 │   │   │   └── reminder_scheduler.dart # 通知の予約・表示
 │   │   ├── onboarding/               # バイクが 0 件のときのバイク登録の入口
+│   │   ├── records/                  # 「記録」タブ（メンテナンスと給油の記録の一覧）
 │   │   ├── shell/                    # 下部メニューと ＋ ボタン（記録の種類の並び順を含む）
-│   │   ├── statistics/               # ふりかえり（旧称：集計）
+│   │   ├── statistics/               # ふりかえり（旧称：集計）。期間ごとの金額・距離・燃費の計算を含む
 │   │   └── settings/
 │   └── shared/
 │       └── themes/
@@ -76,6 +77,7 @@ flutter test
 | `reminder_scheduler_test.dart` | 通知の予約・取り消し・走行距離超過時の通知（通知の送り先は偽物に差し替え） |
 | `maintenance_screens_test.dart` | バイク詳細 → 記録の作成 → 詳細表示までの画面操作 |
 | `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク、バイクが 0 件のときの登録の入口 |
+| `records_review_test.dart` | 「記録」タブの並び順と絞り込み、ふりかえりの期間・金額・走った距離・燃費の計算 |
 
 ウィジェットテストで drift の監視クエリを使う画面を扱うときは、`pumpAndSettle` を使わない。読み込み中の表示が残るとアニメーションが終わらず、テストがタイムアウトまで止まるため（`maintenance_screens_test.dart` の `_settle` を参照）。
 

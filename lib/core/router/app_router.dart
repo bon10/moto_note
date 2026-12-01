@@ -11,6 +11,7 @@ import '../../features/maintenance/screens/maintenance_list_screen.dart';
 import '../../features/maintenance/screens/maintenance_detail_screen.dart';
 import '../../features/maintenance/screens/maintenance_form_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/records/screens/record_list_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/statistics/screens/statistics_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
@@ -72,8 +73,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
-              path: '/maintenance',
-              builder: (context, state) => const MaintenanceListScreen(),
+              path: '/records',
+              builder: (context, state) => const RecordListScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [

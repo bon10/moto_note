@@ -5,10 +5,10 @@ import '../../bikes/providers/bike_provider.dart';
 import '../providers/maintenance_provider.dart';
 import '../widgets/maintenance_record_tile.dart';
 
-/// メンテナンス記録一覧画面。
+/// メンテナンス記録一覧画面。バイク詳細の画面から開き、そのバイクの記録を表示する。
 ///
-/// [bikeId] が無いときは下部メニューの「記録」タブとして全バイクの記録を表示し、
-/// 記録の追加は外枠の ＋ ボタンに任せる。[bikeId] を渡すとそのバイクの記録だけを表示する
+/// [bikeId] が無いときは全バイクの記録を表示する。下部メニューの「記録」タブは
+/// 給油記録も並べるため、この画面ではなく RecordListScreen を使う
 class MaintenanceListScreen extends ConsumerWidget {
   final String? bikeId;
 

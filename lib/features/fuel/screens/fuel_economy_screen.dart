@@ -11,6 +11,7 @@ import '../fuel_economy.dart';
 import '../fuel_format.dart';
 import '../providers/fuel_provider.dart';
 import '../widgets/fuel_economy_chart.dart';
+import '../widgets/fuel_record_tile.dart';
 
 /// バイクごとの燃費画面。平均燃費・燃費の推移・メンテナンス記録の前後比較・給油履歴を表示する
 class FuelEconomyScreen extends ConsumerStatefulWidget {
@@ -170,7 +171,7 @@ class _FuelEconomyScreenState extends ConsumerState<FuelEconomyScreen> {
         if (records.isEmpty)
           _message(context, '給油記録はまだありません')
         else
-          for (final r in records) _FuelRecordTile(record: r),
+          for (final r in records) FuelRecordTile(record: r),
       ],
     );
   }
@@ -286,31 +287,6 @@ class _ComparisonTile extends StatelessWidget {
           Text('${DateFormat('yyyy/MM/dd').format(record.date)}\n$result'),
       isThreeLine: true,
       onTap: onTap,
-    );
-  }
-}
-
-class _FuelRecordTile extends StatelessWidget {
-  final FuelRecord record;
-
-  const _FuelRecordTile({required this.record});
-
-  @override
-  Widget build(BuildContext context) {
-    final details = <String>[
-      DateFormat('yyyy/MM/dd').format(record.date),
-      '${NumberFormat('#,###').format(record.mileage)}km',
-      if (record.cost != null) formatYen(record.cost!),
-    ];
-    return ListTile(
-      leading: const Icon(Icons.local_gas_station),
-      title: Text('${formatLiters(record.liters)} L'),
-      subtitle: Text(details.join('・')),
-      trailing: record.isFullTank
-          ? null
-          : const Chip(
-              label: Text('満タンでない'), visualDensity: VisualDensity.compact),
-      onTap: () => context.push('/fuel/${record.id}/edit'),
     );
   }
 }
