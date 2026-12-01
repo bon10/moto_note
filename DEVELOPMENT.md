@@ -42,6 +42,7 @@ moto_note/
 ## データの保存先
 
 - **記録データ**：端末内の SQLite。DB ファイル名は `moto_note`（`AppDatabase` で指定）
+- **アプリの設定**：`shared_preferences`。今はメインのバイクの ID（キー `mainBikeId`）だけを保存する。バイクの履歴を渡すときに含めない値は、記録データではなくこちらに置く
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
@@ -76,7 +77,7 @@ flutter test
 | `reminder_test.dart` | 次回メンテナンス時期の計算 |
 | `reminder_scheduler_test.dart` | 通知の予約・取り消し・走行距離超過時の通知（通知の送り先は偽物に差し替え） |
 | `maintenance_screens_test.dart` | バイク詳細 → 記録の作成 → 詳細表示までの画面操作 |
-| `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク、バイクが 0 件のときの登録の入口 |
+| `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク（メインのバイクを含む）、バイクが 0 件のときの登録の入口 |
 | `records_review_test.dart` | 「記録」タブの並び順と絞り込み、ふりかえりの期間・金額・走った距離・燃費の計算 |
 
 ウィジェットテストで drift の監視クエリを使う画面を扱うときは、`pumpAndSettle` を使わない。読み込み中の表示が残るとアニメーションが終わらず、テストがタイムアウトまで止まるため（`maintenance_screens_test.dart` の `_settle` を参照）。

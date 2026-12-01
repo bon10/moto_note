@@ -28,7 +28,8 @@ class RecordUsageRepository {
   /// 件数を数える期間。季節の変わり目に並び順が追いつく程度の長さにする
   static const recentDays = 30;
 
-  Future<RecordUsage> load({DateTime? now}) async {
+  /// [mainBikeId] にはメインのバイクを渡す。そのバイクがあれば、入力画面ではそれを選ぶ
+  Future<RecordUsage> load({DateTime? now, String? mainBikeId}) async {
     final since =
         (now ?? DateTime.now()).subtract(const Duration(days: recentDays));
 
@@ -53,12 +54,23 @@ class RecordUsageRepository {
         // 移動ログは未実装
         RecordKind.rideLog: 0,
       },
-      defaultBikeId: await _defaultBikeId(),
+      defaultBikeId: await _defaultBikeId(mainBikeId),
     );
   }
 
-  /// 直前に記録したバイク。記録が 1 件も無ければ、最後に登録したバイク
-  Future<String?> _defaultBikeId() async {
+  /// 入力画面で最初から選んでおくバイク。次の順に決める。
+  ///
+  /// 1. メインのバイク（設定していて、削除されていない場合）
+  /// 2. 直前に記録したバイク
+  /// 3. 記録が 1 件も無ければ、最後に登録したバイク
+  Future<String?> _defaultBikeId(String? mainBikeId) async {
+    if (mainBikeId != null) {
+      final mainBike = await (_db.select(_db.bikes)
+            ..where((t) => t.id.equals(mainBikeId)))
+          .getSingleOrNull();
+      if (mainBike != null) return mainBike.id;
+    }
+
     final lastMaintenance = await (_db.select(_db.maintenanceRecords)
           ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
           ..limit(1))

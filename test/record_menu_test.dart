@@ -11,14 +11,17 @@ import 'package:moto_note/core/router/app_router.dart';
 import 'package:moto_note/features/bikes/providers/bike_provider.dart';
 import 'package:moto_note/features/fuel/providers/fuel_provider.dart';
 import 'package:moto_note/features/maintenance/providers/maintenance_provider.dart';
+import 'package:moto_note/features/settings/providers/main_bike_provider.dart';
 import 'package:moto_note/features/shell/record_kind.dart';
 import 'package:moto_note/features/shell/record_usage.dart';
 import 'package:moto_note/models/bike.dart';
 import 'package:moto_note/models/fuel_record.dart';
 import 'package:moto_note/models/maintenance_record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('orderRecordKinds', () {
     test('直近の件数が多い順に並べる', () {
@@ -119,6 +122,67 @@ void main() {
       expect(usage.recentCounts[RecordKind.fuel], 2);
       expect(usage.recentCounts[RecordKind.maintenance], 1);
       expect(usage.defaultBikeId, newer.id);
+    });
+  });
+
+  group('メインのバイク', () {
+    late AppDatabase db;
+    late Bike main;
+    late Bike other;
+
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      final bikes = BikeRepository(db);
+      Bike bike(String name) => Bike(
+            id: '',
+            name: name,
+            model: '',
+            currentMileage: 1000,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+      main = await bikes.createBike(bike('CB400SF'));
+      other = await bikes.createBike(bike('セロー'));
+      // 直前の記録はもう 1 台の方
+      await FuelRepository(db).saveRecord(FuelRecord(
+        id: '',
+        bikeId: other.id,
+        date: DateTime.now(),
+        mileage: 2000,
+        liters: 10,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+    });
+
+    tearDown(() => db.close());
+
+    test('設定していれば、直前に記録したバイクより優先して選ぶ', () async {
+      final repo = RecordUsageRepository(db);
+      expect((await repo.load()).defaultBikeId, other.id);
+      expect((await repo.load(mainBikeId: main.id)).defaultBikeId, main.id);
+    });
+
+    test('削除したバイクを設定していたら、設定していないものとして扱う', () async {
+      await BikeRepository(db).deleteBike(main.id);
+      final usage = await RecordUsageRepository(db).load(mainBikeId: main.id);
+      expect(usage.defaultBikeId, other.id);
+    });
+
+    test('設定を保存し、設定しない状態に戻せる', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(mainBikeProvider.notifier);
+      expect(await container.read(mainBikeProvider.future), isNull);
+
+      await notifier.set(main.id);
+      expect(container.read(mainBikeProvider).value, main.id);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('mainBikeId'), main.id);
+
+      await notifier.set(null);
+      expect(container.read(mainBikeProvider).value, isNull);
+      expect(prefs.getString('mainBikeId'), isNull);
     });
   });
 

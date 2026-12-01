@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../settings/providers/main_bike_provider.dart';
 import 'record_kind.dart';
 import 'record_usage.dart';
 
@@ -8,7 +9,11 @@ import 'record_usage.dart';
 ///
 /// グローブでの押し間違いで記録画面に進まないよう、1 回目のタップではメニューを開くだけにする
 class RecordMenuButton extends ConsumerStatefulWidget {
-  const RecordMenuButton({super.key});
+  /// 入力画面で最初から選んでおくバイク。バイク詳細の画面ではそのバイクを渡す。
+  /// null なら、メインのバイク、直前に記録したバイクの順に選ぶ（[RecordUsage.defaultBikeId]）
+  final String? bikeId;
+
+  const RecordMenuButton({super.key, this.bikeId});
 
   @override
   ConsumerState<RecordMenuButton> createState() => _RecordMenuButtonState();
@@ -22,7 +27,10 @@ class _RecordMenuButtonState extends ConsumerState<RecordMenuButton> {
     if (_opening) return;
     _opening = true;
     try {
-      final usage = await ref.read(recordUsageRepositoryProvider).load();
+      final mainBikeId = await ref.read(mainBikeProvider.future);
+      final usage = await ref
+          .read(recordUsageRepositoryProvider)
+          .load(mainBikeId: mainBikeId);
       if (!mounted) return;
       final box = _buttonKey.currentContext!.findRenderObject() as RenderBox;
       final buttonRect = box.localToGlobal(Offset.zero) & box.size;
@@ -39,7 +47,7 @@ class _RecordMenuButtonState extends ConsumerState<RecordMenuButton> {
         ),
       );
       if (kind == null || !mounted) return;
-      _start(kind, usage.defaultBikeId);
+      _start(kind, widget.bikeId ?? usage.defaultBikeId);
     } finally {
       _opening = false;
     }
