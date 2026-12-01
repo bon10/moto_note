@@ -11,6 +11,13 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('設定')),
       body: ListView(
         children: [
+          // 2 台目以降のバイクはここから追加する。ホームに置くとグローブで押し間違えるため
+          ListTile(
+            leading: const Icon(Icons.motorcycle),
+            title: const Text('バイクを追加'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/bikes/new'),
+          ),
           ListTile(
             leading: const Icon(Icons.build),
             title: const Text('メンテナンス項目'),

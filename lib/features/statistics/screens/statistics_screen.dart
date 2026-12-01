@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// 集計画面（プレースホルダー）
+/// ふりかえり画面（プレースホルダー）。
+///
+/// 走行距離・燃費・費用を期間ごとにまとめる予定。旧称「集計」
 class StatisticsScreen extends StatelessWidget {
   const StatisticsScreen({super.key});
 
@@ -8,10 +10,10 @@ class StatisticsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('集計'),
+        title: const Text('ふりかえり'),
       ),
       body: const Center(
-        child: Text('集計画面（実装予定）'),
+        child: Text('ふりかえり（準備中）'),
       ),
     );
   }

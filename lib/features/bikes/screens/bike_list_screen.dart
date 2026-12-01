@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../providers/bike_provider.dart';
 import '../widgets/bike_card.dart';
 
-/// バイク一覧画面
+/// バイク一覧画面（下部メニューの「ホーム」）。
+///
+/// バイクの追加ボタンは置かない。追加はめったに使わず、よく押すバイクのカードや
+/// ＋ ボタンの近くに置くとグローブで押し間違えるため、設定から行う
 class BikeListScreen extends ConsumerWidget {
   const BikeListScreen({super.key});
 
@@ -13,21 +16,10 @@ class BikeListScreen extends ConsumerWidget {
     final bikesAsync = ref.watch(bikeListProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('マイバイク'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => context.push('/settings'),
-            tooltip: '設定',
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('マイバイク')),
       body: bikesAsync.when(
         data: (bikes) {
-          if (bikes.isEmpty) {
-            return _buildEmptyState(context);
-          }
+          // バイクが 0 件のときはルーターがバイクの登録の入口へ移すので、ここでは一覧だけを扱う
           return _buildBikeList(context, bikes);
         },
         loading: () => const Center(
@@ -49,50 +41,13 @@ class BikeListScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/bikes/new'),
-        child: const Icon(Icons.add),
-      ),
-      bottomNavigationBar: _buildBottomNavigationBar(context),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.motorcycle,
-            size: 100,
-            color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'バイクを登録しましょう',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'まだバイクが登録されていません',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey,
-                ),
-          ),
-          const SizedBox(height: 32),
-          ElevatedButton.icon(
-            onPressed: () => context.push('/bikes/new'),
-            icon: const Icon(Icons.add),
-            label: const Text('バイクを追加'),
-          ),
-        ],
-      ),
     );
   }
 
   Widget _buildBikeList(BuildContext context, List bikes) {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      // 最後のカードが ＋ ボタンに隠れないよう、下に余白をとる
+      padding: const EdgeInsets.only(top: 8, bottom: 96),
       itemCount: bikes.length,
       itemBuilder: (context, index) {
         final bike = bikes[index];
@@ -106,46 +61,4 @@ class BikeListScreen extends ConsumerWidget {
       },
     );
   }
-
-  Widget _buildBottomNavigationBar(BuildContext context) {
-    return BottomNavigationBar(
-      currentIndex: 0,
-      type: BottomNavigationBarType.fixed,
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.motorcycle),
-          label: 'バイク',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.build),
-          label: '記録',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.bar_chart),
-          label: '集計',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.settings),
-          label: '設定',
-        ),
-      ],
-      onTap: (index) {
-        switch (index) {
-          case 0:
-            // Already on bike list screen
-            break;
-          case 1:
-            context.push('/maintenance');
-            break;
-          case 2:
-            context.push('/statistics');
-            break;
-          case 3:
-            context.push('/settings');
-            break;
-        }
-      },
-    );
-  }
 }
-

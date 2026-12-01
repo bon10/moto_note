@@ -47,7 +47,7 @@ class BikeMaintenanceSection extends ConsumerWidget {
             children: [
               Text('メンテナンス履歴', style: titleStyle),
               TextButton(
-                onPressed: () => context.push('/maintenance?bikeId=$bikeId'),
+                onPressed: () => context.push('/bikes/$bikeId/maintenance'),
                 child: const Text('すべて見る'),
               ),
             ],
