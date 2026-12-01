@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../models/fuel_record.dart';
+import '../fuel_format.dart';
+
+/// 給油記録 1 件分の一覧表示。押すと編集の画面を開く（給油記録には詳細の画面が無いため）
+class FuelRecordTile extends StatelessWidget {
+  final FuelRecord record;
+
+  /// 全バイクの記録を並べるときだけ、どのバイクの記録かを表示する
+  final String? bikeName;
+
+  /// メンテナンス記録と同じ一覧に並べるときだけ、給油の記録だと分かるよう名前に「給油」を付ける
+  final bool showKind;
+
+  const FuelRecordTile({
+    super.key,
+    required this.record,
+    this.bikeName,
+    this.showKind = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final details = <String>[
+      DateFormat('yyyy/MM/dd').format(record.date),
+      '${NumberFormat('#,###').format(record.mileage)}km',
+      if (record.cost != null) formatYen(record.cost!),
+      if (bikeName != null) bikeName!,
+    ];
+    final amount = '${formatLiters(record.liters)} L';
+    return ListTile(
+      leading: const Icon(Icons.local_gas_station),
+      title: Text(showKind ? '給油 $amount' : amount),
+      subtitle: Text(details.join('・')),
+      trailing: record.isFullTank
+          ? null
+          : const Chip(
+              label: Text('満タンでない'), visualDensity: VisualDensity.compact),
+      onTap: () => context.push('/fuel/${record.id}/edit'),
+    );
+  }
+}

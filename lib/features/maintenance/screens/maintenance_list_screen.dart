@@ -5,7 +5,10 @@ import '../../bikes/providers/bike_provider.dart';
 import '../providers/maintenance_provider.dart';
 import '../widgets/maintenance_record_tile.dart';
 
-/// メンテナンス記録一覧画面。[bikeId] を渡すとそのバイクの記録だけを表示する
+/// メンテナンス記録一覧画面。バイク詳細の画面から開き、そのバイクの記録を表示する。
+///
+/// [bikeId] が無いときは全バイクの記録を表示する。下部メニューの「記録」タブは
+/// 給油記録も並べるため、この画面ではなく RecordListScreen を使う
 class MaintenanceListScreen extends ConsumerWidget {
   final String? bikeId;
 
@@ -25,12 +28,10 @@ class MaintenanceListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      floatingActionButton: bikes.isEmpty
+      floatingActionButton: bikeId == null
           ? null
           : FloatingActionButton(
-              onPressed: () => context.push(
-                bikeId != null ? '/maintenance/new?bikeId=$bikeId' : '/maintenance/new',
-              ),
+              onPressed: () => context.push('/maintenance/new?bikeId=$bikeId'),
               tooltip: '記録する',
               child: const Icon(Icons.add),
             ),
@@ -45,6 +46,8 @@ class MaintenanceListScreen extends ConsumerWidget {
             return const Center(child: Text('メンテナンス記録はまだありません'));
           }
           return ListView.separated(
+            // 最後の記録が ＋ ボタンに隠れないよう、下に余白をとる
+            padding: const EdgeInsets.only(bottom: 96),
             itemCount: records.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (context, index) {

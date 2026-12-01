@@ -11,3 +11,6 @@ String formatLiters(double liters) {
 /// 金額の表示（例：「¥1,980」）
 String formatYen(num value) =>
     '¥${NumberFormat('#,###').format(value.round())}';
+
+/// 3 桁ごとに区切った整数の表示（例：「1,234」）
+String formatInt(int value) => NumberFormat('#,###').format(value);

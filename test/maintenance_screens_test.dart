@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:moto_note/core/database/app_database.dart';
 import 'package:moto_note/core/providers/database_provider.dart';
 import 'package:moto_note/core/router/app_router.dart';
@@ -25,6 +26,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    SharedPreferences.setMockInitialValues({});
     final db = AppDatabase(NativeDatabase.memory());
     final notifier = FakeNotifier();
     late Bike bike;
@@ -34,6 +36,16 @@ void main() {
         name: 'CB400SF',
         model: 'NC42',
         currentMileage: 9000,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+      // 後から登録したバイク。＋ ボタンは普段、直前に記録したバイク（記録が無ければ
+      // 最後に登録したバイク）を選ぶため、バイク詳細から開いたときにこちらが選ばれないことを確かめる
+      await BikeRepository(db).createBike(Bike(
+        id: '',
+        name: 'セロー',
+        model: 'DG17J',
+        currentMileage: 3000,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       ));
@@ -57,10 +69,13 @@ void main() {
     await _settle(tester);
     expect(find.text('メンテナンス記録はまだありません'), findsOneWidget);
 
-    // バイク詳細から記録画面へ（バイクと走行距離が入った状態で開く）
-    await tester.tap(find.text('メンテナンスを記録'));
+    // バイク詳細の ＋ から記録画面へ（このバイクと走行距離が入った状態で開く）
+    await tester.tap(find.byTooltip('記録する'));
+    await _settle(tester);
+    await tester.tap(find.text('メンテナンス'));
     await _settle(tester);
     expect(find.text('CB400SF'), findsOneWidget);
+    expect(find.text('セロー'), findsNothing);
     expect(find.widgetWithText(TextFormField, '9000'), findsOneWidget);
 
     // 項目を選ばずに保存するとエラー

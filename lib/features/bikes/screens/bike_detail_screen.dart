@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../shell/record_menu_button.dart';
 import 'package:intl/intl.dart';
 import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
@@ -61,11 +62,8 @@ class BikeDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/maintenance/new?bikeId=$bikeId'),
-        icon: const Icon(Icons.add),
-        label: const Text('メンテナンスを記録'),
-      ),
+      // ホームと同じ ＋ ボタン。入力画面ではこのバイクを選んでおく
+      floatingActionButton: RecordMenuButton(bikeId: bikeId),
     );
   }
 

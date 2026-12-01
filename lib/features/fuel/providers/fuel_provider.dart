@@ -16,6 +16,11 @@ final fuelRecordsProvider =
   return ref.watch(fuelRepositoryProvider).watchRecords(bikeId);
 });
 
+/// 全バイクの給油記録。「記録」タブと「ふりかえり」タブで、バイクをまたいで並べるため
+final allFuelRecordsProvider = StreamProvider<List<FuelRecord>>((ref) {
+  return ref.watch(fuelRepositoryProvider).watchAllRecords();
+});
+
 final fuelRecordProvider =
     StreamProvider.family<FuelRecord?, String>((ref, recordId) {
   return ref.watch(fuelRepositoryProvider).watchRecord(recordId);
@@ -37,6 +42,13 @@ class FuelRepository {
 
   Stream<List<FuelRecord>> watchRecords(String bikeId) {
     return _recordsQuery(bikeId)
+        .watch()
+        .map((rows) => rows.map(_toRecord).toList());
+  }
+
+  Stream<List<FuelRecord>> watchAllRecords() {
+    return _db
+        .select(_db.fuelRecords)
         .watch()
         .map((rows) => rows.map(_toRecord).toList());
   }
