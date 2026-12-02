@@ -107,21 +107,44 @@ flutter build ios --release
 
 ## アプリアイコンを変えたとき
 
-元絵は `assets/icon/app_icon.svg` です。直したら、透過なしの PNG に書き出してから iOS と Web のアイコンを作り直します。iOS は App Store 用の 1024px のアイコンに透過があると受け付けないので、背景色で塗りつぶしておきます。
+元絵は `assets/icon/` の SVG です。
+
+| 元絵 | 使う場所 |
+|---|---|
+| `app_icon.svg` | iOS・Web・Android 7 以前のアイコン |
+| `app_icon_foreground.svg` | Android 8 以降のアイコンの前景。背景は `pubspec.yaml` の `adaptive_icon_background` の色 |
+| `app_icon_monochrome.svg` | Android 13 以降のテーマアイコン（単色） |
+| `notification_icon.svg` | Android の通知に出す白いアイコン |
+
+直したら PNG に書き出してから、アイコンを作り直します。iOS は App Store 用の 1024px のアイコンに透過があると受け付けないので、`app_icon.png` だけは背景色で塗りつぶしておきます。
 
 ```bash
-rsvg-convert -w 1024 -h 1024 assets/icon/app_icon.svg -o /tmp/app_icon.png
-magick /tmp/app_icon.png -background "#2196F3" -alpha remove -alpha off assets/icon/app_icon.png
+cd assets/icon
+rsvg-convert -w 1024 -h 1024 app_icon.svg -o /tmp/app_icon.png
+magick /tmp/app_icon.png -background "#2196F3" -alpha remove -alpha off app_icon.png
+rsvg-convert -w 1024 -h 1024 app_icon_foreground.svg -o app_icon_foreground.png
+rsvg-convert -w 1024 -h 1024 app_icon_monochrome.svg -o app_icon_monochrome.png
+cd ../..
 dart run flutter_launcher_icons
 ```
 
-flutter_launcher_icons（v0.14.4）は、画像のほかに次の 2 つも書き換えます。どちらも元に戻してください。
+通知のアイコンは flutter_launcher_icons では作れないので、解像度ごとに書き出します。
+
+```bash
+for d in mdpi:24 hdpi:36 xhdpi:48 xxhdpi:72 xxxhdpi:96; do
+  rsvg-convert -w ${d##*:} -h ${d##*:} assets/icon/notification_icon.svg \
+    -o android/app/src/main/res/drawable-${d%%:*}/ic_stat_notification.png
+done
+```
+
+flutter_launcher_icons（v0.14.4）は、画像のほかに次の 3 つも書き換えます。どれも元に戻してください。
 
 - `ios/Runner.xcodeproj/project.pbxproj`：本来 YES / NO を入れる `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` に `AppIcon` が入ります
 - `ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json`：iOS 6 以前向けのサイズ（50・57・72）が足されます。足された `Icon-App-50x50@*.png` などの画像も消します
+- `web/manifest.json`：ファイル末尾の改行が消えます
 
 ```bash
-git checkout ios/Runner.xcodeproj/project.pbxproj ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json
+git checkout ios/Runner.xcodeproj/project.pbxproj ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json web/manifest.json
 rm ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-{50x50,57x57,72x72}@{1,2}x.png
 ```
 

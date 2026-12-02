@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知アイコンはコードから名前の文字列で指定するため、リリースビルドの縮小で消されないよう残す
+     （flutter_local_notifications の README「Release build configuration」） -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_notification" />

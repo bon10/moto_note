@@ -17,9 +17,10 @@ class NotificationService {
 
   /// 通知サービスの初期化
   Future<void> initialize() async {
-    // Android設定
+    // Android設定。通知のアイコンは Android が白一色で描くため、カラーのアプリアイコンでは
+    // 白い四角になる。白い形だけの専用アイコン（android/app/src/main/res/drawable-*/）を使う
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('ic_stat_notification');
 
     // iOS設定
     const DarwinInitializationSettings iosSettings =
@@ -94,10 +95,7 @@ class NotificationService {
 
   /// WorkManagerの初期化（Android用）
   Future<void> _initializeWorkManager() async {
-    await Workmanager().initialize(
-      _callbackDispatcher,
-      isInDebugMode: false,
-    );
+    await Workmanager().initialize(_callbackDispatcher);
 
     // 1日1回の定期チェックを登録
     await Workmanager().registerPeriodicTask(
@@ -105,7 +103,7 @@ class NotificationService {
       'checkMaintenance',
       frequency: const Duration(hours: 24),
       constraints: Constraints(
-        networkType: NetworkType.not_required,
+        networkType: NetworkType.notRequired,
         requiresBatteryNotLow: false,
         requiresCharging: false,
       ),
@@ -134,7 +132,6 @@ class NotificationService {
       channelDescription: '定期メンテナンスのリマインド通知',
       importance: Importance.high,
       priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
     );
 
     // iOS用通知詳細
@@ -162,7 +159,9 @@ class NotificationService {
       body,
       tzScheduledDate,
       details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      // メンテナンス時期の通知は数分ずれても困らない。正確な時刻で予約すると、Android 14 以降では
+      // 利用者に「アラームとリマインダー」の許可を求める必要があるため、許可の要らない方式にする
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: payload,
