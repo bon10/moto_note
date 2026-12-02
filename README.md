@@ -62,11 +62,14 @@ iOS の対象バージョンは 15.0 以上。Xcode 27 が、iOS 15.0 より古�
 
 ### Android
 
-まだ `android/` フォルダがない。動かすときは初回だけ生成する。
+起動中のエミュレーターか実機を指定して起動する。
 
 ```bash
-flutter create --platforms=android .
+flutter run -d emulator-5554
 ```
+
+- アプリの ID は iOS の Bundle ID と同じ `com.bon10.motonote`
+- Android の実機ではまだ動かしていない。エミュレーター（Android 12）で、起動・バイクの登録・下部メニュー・アイコンの表示までを確かめている
 
 ### Web
 

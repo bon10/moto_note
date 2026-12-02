@@ -78,6 +78,8 @@
 | 本人確認 | メールアドレス・Google・Apple でのログイン（2026-11-30 に削除済み） | アカウントなし。端末の生体認証でアプリをロックする（2.1） |
 | 走行距離ベースの通知 | 端末が走行距離を知らないため不可能とし、日数ベースで代用する（[06_notification_system_detail.md](06_notification_system_detail.md) 7 章） | 移動ログから走行距離を集計して通知する（2.2） |
 | GPS | バッテリー消費・プライバシー・権限を理由に採用しない（[06_notification_system_detail.md](06_notification_system_detail.md) 8 章） | 移動ログとして採用する。データを端末外に出さないことでプライバシーの懸念に対応する（1.3、2.1） |
+| Android の予約通知の時刻 | 正確な時刻のアラーム（`SCHEDULE_EXACT_ALARM`、`exactAllowWhileIdle`）で予約する（[06_notification_system_detail.md](06_notification_system_detail.md) 1 章・2 章） | 時刻を厳密にしない方式（`inexactAllowWhileIdle`）で予約する。メンテナンス時期の通知は数分ずれても困らず、正確な時刻にすると Android 14 以降で利用者に「アラームとリマインダー」の許可を求める必要があるため |
+| Android のバッテリー最適化の除外 | disable_battery_optimization で除外を求める（[06_notification_system_detail.md](06_notification_system_detail.md) 4.1） | 当面は求めない。このパッケージは古いサポートライブラリに依存していて、Android 版のビルドが通らないため依存から外した。必要になったら別の方法を選ぶ |
 
 ## 5. 未決事項
 - 対応 OS：iOS と Android の両方か、まず片方か
