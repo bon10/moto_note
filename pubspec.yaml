@@ -49,6 +49,19 @@ dev_dependencies:
   flutter_lints: ^3.0.0
   drift_dev: ^2.34.0
   build_runner: ^2.15.1
+  flutter_launcher_icons: ^0.14.4
+
+# アプリアイコン。元絵は assets/icon/app_icon.svg で、直したら PNG に書き出してから
+# `dart run flutter_launcher_icons` で iOS と Web のアイコンを作り直す（手順は DEVELOPMENT.md）
+flutter_launcher_icons:
+  image_path: assets/icon/app_icon.png
+  android: false
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    background_color: "#2196F3"
+    theme_color: "#2196F3"
 
 flutter:
   uses-material-design: true

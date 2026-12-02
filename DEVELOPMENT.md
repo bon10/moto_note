@@ -105,6 +105,26 @@ flutter build apk --release
 flutter build ios --release
 ```
 
+## アプリアイコンを変えたとき
+
+元絵は `assets/icon/app_icon.svg` です。直したら、透過なしの PNG に書き出してから iOS と Web のアイコンを作り直します。iOS は App Store 用の 1024px のアイコンに透過があると受け付けないので、背景色で塗りつぶしておきます。
+
+```bash
+rsvg-convert -w 1024 -h 1024 assets/icon/app_icon.svg -o /tmp/app_icon.png
+magick /tmp/app_icon.png -background "#2196F3" -alpha remove -alpha off assets/icon/app_icon.png
+dart run flutter_launcher_icons
+```
+
+flutter_launcher_icons（v0.14.4）は、画像のほかに次の 2 つも書き換えます。どちらも元に戻してください。
+
+- `ios/Runner.xcodeproj/project.pbxproj`：本来 YES / NO を入れる `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` に `AppIcon` が入ります
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json`：iOS 6 以前向けのサイズ（50・57・72）が足されます。足された `Icon-App-50x50@*.png` などの画像も消します
+
+```bash
+git checkout ios/Runner.xcodeproj/project.pbxproj ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json
+rm ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-{50x50,57x57,72x72}@{1,2}x.png
+```
+
 ## トラブルシューティング
 
 ### 依存関係の問題
