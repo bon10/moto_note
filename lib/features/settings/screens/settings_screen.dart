@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../models/bike.dart';
+import '../../app_lock/app_lock.dart';
 import '../../bikes/providers/bike_provider.dart';
 import '../providers/main_bike_provider.dart';
 
@@ -42,9 +43,32 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/categories'),
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.lock_outline),
+            title: const Text('アプリのロック'),
+            subtitle: const Text('開くときに Face ID・指紋・パスコードで本人確認する'),
+            value: ref.watch(appLockEnabledProvider).value ?? false,
+            onChanged: (on) => _setAppLock(context, ref, on),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _setAppLock(BuildContext context, WidgetRef ref, bool on) async {
+    if (on) {
+      // 本人確認が通ることを確かめてから有効にする。通らない端末で有効にすると、アプリを開けなくなるため
+      final result = await ref.read(deviceAuthenticatorProvider).authenticate();
+      if (result != UnlockResult.success) {
+        if (result == UnlockResult.notAvailable && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('この端末に Face ID・指紋・パスコードが設定されていないため、ロックを使えません'),
+          ));
+        }
+        return;
+      }
+    }
+    await ref.read(appLockEnabledProvider.notifier).set(on);
   }
 
   Future<void> _chooseMainBike(
