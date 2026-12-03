@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>バイクの写真を撮影して登録するためにカメラを使用します</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>アプリのロックを解除するときの本人確認に Face ID を使用します</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>バイクの写真を写真ライブラリから選んで登録するために使用します</string>
 	<key>UIApplicationSceneManifest</key>

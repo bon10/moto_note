@@ -4,6 +4,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'core/services/image_store.dart';
 import 'core/services/notification_service.dart';
 import 'core/router/app_router.dart';
+import 'features/app_lock/app_lock_gate.dart';
 import 'shared/themes/app_theme.dart';
 
 void main() async {
@@ -39,6 +40,8 @@ class MyApp extends ConsumerWidget {
       themeMode: ThemeMode.system,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      // 画面遷移の外側で隠すことで、どの画面を開いていてもロックでき、解除するとその画面に戻れる
+      builder: (context, child) => AppLockGate(child: child!),
     );
   }
 }
