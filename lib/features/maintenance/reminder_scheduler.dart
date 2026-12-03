@@ -16,8 +16,14 @@ abstract class ReminderNotifier {
     required String title,
     required String body,
     required DateTime at,
+    required String payload,
   });
-  Future<void> show({required int id, required String title, required String body});
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  });
   Future<void> cancel(int id);
 }
 
@@ -29,18 +35,26 @@ class LocalReminderNotifier implements ReminderNotifier {
     required String title,
     required String body,
     required DateTime at,
+    required String payload,
   }) {
     return NotificationService.instance.scheduleNotification(
       id: id,
       title: title,
       body: body,
       scheduledDate: at,
+      payload: payload,
     );
   }
 
   @override
-  Future<void> show({required int id, required String title, required String body}) {
-    return NotificationService.instance.showNotification(id: id, title: title, body: body);
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  }) {
+    return NotificationService.instance
+        .showNotification(id: id, title: title, body: body, payload: payload);
   }
 
   @override
@@ -148,6 +162,7 @@ class ReminderScheduler {
       title: '${bike.name}：${reminder.category.name}の時期です',
       body: '前回は $last（${reminder.category.intervalMonths}か月ごと）',
       at: at,
+      payload: _reminderPayload(bike.id),
     );
   }
 
@@ -179,10 +194,14 @@ class ReminderScheduler {
         title: '${bike.name}：${reminder.category.name}の時期です',
         body: '前回から ${formatter.format(reminder.category.intervalKm)}km を超えました'
             '（現在 ${formatter.format(bike.currentMileage)}km）',
+        payload: _reminderPayload(bike.id),
       );
     }
   }
 }
+
+/// 通知をタップしたときに開く画面。次のメンテナンスの一覧があるバイクの詳細画面にする
+String _reminderPayload(String bikeId) => '/bikes/$bikeId';
 
 /// バイクと項目の組から、通知 ID（31 ビットの正の整数）を決める。
 ///

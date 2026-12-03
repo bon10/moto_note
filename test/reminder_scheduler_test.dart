@@ -8,17 +8,28 @@ import 'package:moto_note/models/bike.dart';
 import 'package:moto_note/models/maintenance_record.dart';
 
 class FakeNotifier implements ReminderNotifier {
-  final scheduled = <int, ({String title, DateTime at})>{};
-  final shown = <({int id, String title, String body})>[];
+  final scheduled = <int, ({String title, DateTime at, String payload})>{};
+  final shown = <({int id, String title, String body, String payload})>[];
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at}) async {
-    scheduled[id] = (title: title, at: at);
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+    required String payload,
+  }) async {
+    scheduled[id] = (title: title, at: at, payload: payload);
   }
 
   @override
-  Future<void> show({required int id, required String title, required String body}) async {
-    shown.add((id: id, title: title, body: body));
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  }) async {
+    shown.add((id: id, title: title, body: body, payload: payload));
   }
 
   @override
@@ -76,6 +87,8 @@ void main() {
     final entry = notifier.scheduled[notificationId(bike.id, 'default-oil')];
     expect(entry?.at, DateTime(2026, 11, 10, 9));
     expect(entry?.title, 'CB400SF：オイル交換の時期です');
+    // タップするとそのバイクの詳細画面を開く
+    expect(entry?.payload, '/bikes/${bike.id}');
   });
 
   test('次回の日付が過ぎている項目は予約しない', () async {
@@ -94,6 +107,7 @@ void main() {
     await bikes.updateMileage(bike.id, 12100);
     await scheduler.refreshBike(bike.id, mileageBefore: 11000);
     expect(notifier.shown.single.title, 'CB400SF：オイル交換の時期です');
+    expect(notifier.shown.single.payload, '/bikes/${bike.id}');
 
     // 既に超えている状態でさらに走っても、重ねて通知しない
     await bikes.updateMileage(bike.id, 12500);
