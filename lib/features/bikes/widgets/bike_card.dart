@@ -81,6 +81,7 @@ class BikeCard extends StatelessWidget {
                     if (nextMaintenanceInfo != null) ...[
                       const SizedBox(height: 4),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.notifications_active,
@@ -94,7 +95,8 @@ class BikeCard extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: Theme.of(context).colorScheme.primary,
                                   ),
-                              maxLines: 1,
+                              // 項目名のあとに残りの距離・日数が続く。1 行では残りが切れて見えないため 2 行まで出す
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),

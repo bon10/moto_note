@@ -77,6 +77,7 @@ flutter test
 | `fuel_economy_test.dart` | 燃費の区間・平均燃費・平均単価・記録の前後比較の計算 |
 | `reminder_test.dart` | 次回メンテナンス時期の計算 |
 | `reminder_scheduler_test.dart` | 通知の予約・取り消し・走行距離超過時の通知、タップしたときに開く画面（通知の送り先は偽物に差し替え） |
+| `bike_list_test.dart` | バイク一覧のカードに出す最後の記録日と次のメンテナンス |
 | `maintenance_screens_test.dart` | バイク詳細 → 記録の作成 → 詳細表示までの画面操作 |
 | `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク（メインのバイクを含む）、バイクが 0 件のときの登録の入口 |
 | `app_lock_test.dart` | アプリのロック：開いたときの本人確認、失敗時のやり直し、裏から戻ったときにロックし直す条件（本人確認は偽物に差し替え） |
