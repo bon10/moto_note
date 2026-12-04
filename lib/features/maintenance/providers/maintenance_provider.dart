@@ -58,6 +58,27 @@ final maintenanceRemindersProvider =
   ));
 });
 
+/// 走行距離が次回の目安距離を超え、まだ「確認した」を押していない項目
+final unacknowledgedMileageOverduesProvider =
+    StreamProvider<List<MileageOverdueNotice>>((ref) {
+  return ref.watch(maintenanceRepositoryProvider).watchUnacknowledgedMileageOverdues();
+});
+
+/// ホームに出すお知らせ 1 件分
+class MileageOverdueNotice {
+  final String bikeId;
+  final String categoryId;
+  final String bikeName;
+  final String categoryName;
+
+  const MileageOverdueNotice({
+    required this.bikeId,
+    required this.categoryId,
+    required this.bikeName,
+    required this.categoryName,
+  });
+}
+
 /// 使用中のメンテナンス項目を削除しようとしたときのエラー
 class CategoryInUseException implements Exception {
   final int recordCount;
@@ -250,6 +271,66 @@ class MaintenanceRepository {
       }
     });
     return saved;
+  }
+
+  // ---- 走行距離が次回の目安距離を超えた日 ----
+
+  /// バイク 1 台分。項目 ID → 超えた日
+  Future<Map<String, DateTime>> getMileageOverdues(String bikeId) async {
+    final t = _db.mileageOverdues;
+    final rows = await (_db.select(t)..where((r) => r.bikeId.equals(bikeId))).get();
+    return {for (final r in rows) r.categoryId: r.since};
+  }
+
+  Future<void> setMileageOverdue(String bikeId, String categoryId, DateTime since) {
+    return _db.into(_db.mileageOverdues).insertOnConflictUpdate(
+          MileageOverduesCompanion.insert(
+            bikeId: bikeId,
+            categoryId: categoryId,
+            since: since,
+          ),
+        );
+  }
+
+  /// まだ「確認した」を押していない項目。バイク名・項目名の順に並べる
+  Stream<List<MileageOverdueNotice>> watchUnacknowledgedMileageOverdues() {
+    final o = _db.mileageOverdues;
+    final b = _db.bikes;
+    final c = _db.maintenanceCategories;
+    final query = _db.select(o).join([
+      innerJoin(b, b.id.equalsExp(o.bikeId)),
+      innerJoin(c, c.id.equalsExp(o.categoryId)),
+    ])
+      ..where(o.acknowledged.equals(false))
+      ..orderBy([OrderingTerm.asc(b.name), OrderingTerm.asc(c.sortOrder)]);
+    return query.watch().map((rows) => [
+          for (final row in rows)
+            MileageOverdueNotice(
+              bikeId: row.readTable(o).bikeId,
+              categoryId: row.readTable(o).categoryId,
+              bikeName: row.readTable(b).name,
+              categoryName: row.readTable(c).name,
+            ),
+        ]);
+  }
+
+  /// 指定した項目の「確認した」を記録する
+  Future<void> acknowledgeMileageOverdues(Iterable<MileageOverdueNotice> notices) async {
+    final o = _db.mileageOverdues;
+    await _db.transaction(() async {
+      for (final n in notices) {
+        await (_db.update(o)
+              ..where((r) => r.bikeId.equals(n.bikeId) & r.categoryId.equals(n.categoryId)))
+            .write(const MileageOverduesCompanion(acknowledged: Value(true)));
+      }
+    });
+  }
+
+  Future<void> clearMileageOverdue(String bikeId, String categoryId) {
+    final t = _db.mileageOverdues;
+    return (_db.delete(t)
+          ..where((r) => r.bikeId.equals(bikeId) & r.categoryId.equals(categoryId)))
+        .go();
   }
 
   Future<void> deleteRecord(String recordId) async {

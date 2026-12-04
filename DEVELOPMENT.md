@@ -43,7 +43,7 @@ moto_note/
 ## データの保存先
 
 - **記録データ**：端末内の SQLite。DB ファイル名は `moto_note`（`AppDatabase` で指定）
-- **アプリの設定**：`shared_preferences`。今はメインのバイクの ID（キー `mainBikeId`）と、アプリのロックを使うかどうか（キー `appLockEnabled`）を保存する。バイクの履歴を渡すときに含めない値は、記録データではなくこちらに置く
+- **アプリの設定**：`shared_preferences`。今はメインのバイクの ID（キー `mainBikeId`）と、アプリのロックを使うかどうか（キー `appLockEnabled`）、走行距離が次回の目安距離を超えたときに端末へ通知するか（キー `mileageNotifyEnabled`）と何日後に通知するか（キー `mileageFollowUpDays`）、即時か日時指定か（キー `mileageNotifyTiming`）、日時指定のとき何時に通知するか（キー `mileageNotifyMinutes`、0 時からの分数）を保存する。バイクの履歴を渡すときに含めない値は、記録データではなくこちらに置く
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
@@ -76,7 +76,8 @@ flutter test
 | `fuel_repository_test.dart` | 給油記録の保存・編集、バイクの走行距離の更新、バイク削除時の連動削除 |
 | `fuel_economy_test.dart` | 燃費の区間・平均燃費・平均単価・記録の前後比較の計算 |
 | `reminder_test.dart` | 次回メンテナンス時期の計算 |
-| `reminder_scheduler_test.dart` | 通知の予約・取り消し・走行距離超過時の通知（通知の送り先は偽物に差し替え） |
+| `reminder_scheduler_test.dart` | 通知の予約・取り消し、走行距離が次回の目安距離を超えた日と後日の 1 回だけの通知、タップしたときに開く画面（通知の送り先は偽物に差し替え） |
+| `bike_list_test.dart` | バイク一覧のカードに出す最後の記録日と次のメンテナンス、走行距離が次回の目安距離を超えた項目のお知らせと「確認した」 |
 | `maintenance_screens_test.dart` | バイク詳細 → 記録の作成 → 詳細表示までの画面操作 |
 | `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク（メインのバイクを含む）、バイクが 0 件のときの登録の入口 |
 | `app_lock_test.dart` | アプリのロック：開いたときの本人確認、失敗時のやり直し、裏から戻ったときにロックし直す条件（本人確認は偽物に差し替え） |

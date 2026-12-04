@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:workmanager/workmanager.dart';
@@ -14,6 +17,24 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
+
+  final _tappedPayloads = StreamController<String>.broadcast();
+
+  /// アプリを開いている間（裏に回っている間を含む）にタップされた通知のペイロード。
+  /// ペイロードには、タップしたときに開く画面の場所を入れている
+  Stream<String> get tappedPayloads => _tappedPayloads.stream;
+
+  String? _launchPayload;
+
+  /// 通知をタップしてアプリが起動したときの、その通知のペイロード。一度読むと消える。
+  ///
+  /// 起動のきっかけになった通知のタップは [tappedPayloads] には流れないため、
+  /// 起動後に一度だけここから受け取る（flutter_local_notifications の README）
+  String? takeLaunchPayload() {
+    final payload = _launchPayload;
+    _launchPayload = null;
+    return payload;
+  }
 
   /// 通知サービスの初期化
   Future<void> initialize() async {
@@ -42,6 +63,11 @@ class NotificationService {
 
     // Web環境では通知機能をスキップ
     if (kIsWeb) return;
+
+    final launchDetails = await _notifications.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp ?? false) {
+      _launchPayload = launchDetails!.notificationResponse?.payload;
+    }
 
     // 権限リクエスト
     await _requestPermissions();
@@ -116,7 +142,7 @@ class NotificationService {
   /// [title] 通知タイトル
   /// [body] 通知本文
   /// [scheduledDate] 通知日時
-  /// [payload] 通知タップ時に渡すデータ
+  /// [payload] 通知をタップしたときに開く画面の場所（例：`/bikes/<バイクID>`）
   Future<void> scheduleNotification({
     required int id,
     required String title,
@@ -168,6 +194,23 @@ class NotificationService {
     );
   }
 
+  static const _systemSettings = MethodChannel('moto_note/system_settings');
+
+  /// 端末の設定で、このアプリの通知が許可されているか。確かめられない端末では null
+  Future<bool?> areNotificationsAllowed() async {
+    final ios = _notifications.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) return (await ios.checkPermissions())?.isEnabled;
+    final android = _notifications.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) return android.areNotificationsEnabled();
+    return null;
+  }
+
+  /// 端末の設定アプリで、このアプリの通知設定を開く（iOS 15 以前と Android 7 以前は、このアプリの設定画面）
+  Future<void> openNotificationSettings() =>
+      _systemSettings.invokeMethod<void>('openNotificationSettings');
+
   /// 即座に通知を表示
   Future<void> showNotification({
     required int id,
@@ -212,10 +255,7 @@ class NotificationService {
   /// 通知タップ時のハンドラ
   void _onNotificationTapped(NotificationResponse response) {
     final String? payload = response.payload;
-    if (payload != null) {
-      // TODO: ペイロードに基づいて適切な画面に遷移
-      print('Notification tapped with payload: $payload');
-    }
+    if (payload != null) _tappedPayloads.add(payload);
   }
 }
 

@@ -57,6 +57,7 @@ void main() {
             bikes: ref.watch(bikeRepositoryProvider),
             maintenance: ref.watch(maintenanceRepositoryProvider),
             notifier: notifier,
+            followUp: () async => const MileageFollowUp(days: 3, hour: 9, minute: 0),
           )),
     ]);
     final router = container.read(routerProvider);

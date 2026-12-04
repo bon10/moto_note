@@ -43,6 +43,13 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/categories'),
           ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('通知'),
+            subtitle: const Text('走行距離がメンテナンス項目の次回の目安距離を超えたときの通知'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/notifications'),
+          ),
           SwitchListTile(
             secondary: const Icon(Icons.lock_outline),
             title: const Text('アプリのロック'),
@@ -105,3 +112,4 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 }
+

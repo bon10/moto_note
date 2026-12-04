@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../models/bike.dart';
+import '../../maintenance/providers/maintenance_provider.dart';
+import '../../maintenance/reminder.dart';
+import '../../maintenance/widgets/bike_maintenance_section.dart';
+import '../../maintenance/widgets/mileage_overdue_banner.dart';
 import '../providers/bike_provider.dart';
 import '../widgets/bike_card.dart';
 
@@ -44,21 +50,43 @@ class BikeListScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBikeList(BuildContext context, List bikes) {
+  Widget _buildBikeList(BuildContext context, List<Bike> bikes) {
     return ListView.builder(
       // 最後のカードが ＋ ボタンに隠れないよう、下に余白をとる
       padding: const EdgeInsets.only(top: 8, bottom: 96),
-      itemCount: bikes.length,
+      itemCount: bikes.length + 1,
       itemBuilder: (context, index) {
-        final bike = bikes[index];
-        return BikeCard(
-          bike: bike,
-          onTap: () => context.push('/bikes/${bike.id}'),
-          // TODO: 最終メンテナンス日と次回メンテナンス予定を取得
-          lastMaintenanceDate: null,
-          nextMaintenanceInfo: null,
-        );
+        if (index == 0) return const MileageOverdueBanner();
+        return _BikeListItem(bike: bikes[index - 1]);
       },
+    );
+  }
+}
+
+class _BikeListItem extends ConsumerWidget {
+  final Bike bike;
+
+  const _BikeListItem({required this.bike});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 記録は新しい順に並んでいる
+    final lastRecord =
+        ref.watch(maintenanceRecordsProvider(bike.id)).value?.firstOrNull;
+    // バイク詳細の「次のメンテナンス」の先頭と同じ項目を出す。過ぎている項目ほど先に並ぶ
+    final nextReminder =
+        ref.watch(maintenanceRemindersProvider(bike.id)).value?.firstOrNull;
+
+    return BikeCard(
+      bike: bike,
+      onTap: () => context.push('/bikes/${bike.id}'),
+      lastMaintenanceDate: lastRecord == null
+          ? null
+          : DateFormat('yyyy/MM/dd').format(lastRecord.date),
+      nextMaintenanceInfo: nextReminder == null
+          ? null
+          : '${nextReminder.category.name}（${remainingLabel(nextReminder)}）',
+      nextMaintenanceOverdue: nextReminder?.status == ReminderStatus.overdue,
     );
   }
 }

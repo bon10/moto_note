@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -26,11 +28,42 @@ void main() async {
   );
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  StreamSubscription<String>? _notificationTaps;
+
+  @override
+  void initState() {
+    super.initState();
+    // 通知をタップしたら、通知に入れておいた画面を今の画面の上に開く。戻るとタップ前の画面に戻れる
+    final notifications = NotificationService.instance;
+    _notificationTaps = notifications.tappedPayloads.listen(_openFromNotification);
+    final launchPayload = notifications.takeLaunchPayload();
+    if (launchPayload != null) {
+      // ルーターが最初の画面を出し終えてから重ねる
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _openFromNotification(launchPayload));
+    }
+  }
+
+  @override
+  void dispose() {
+    _notificationTaps?.cancel();
+    super.dispose();
+  }
+
+  void _openFromNotification(String location) {
+    ref.read(routerProvider).push(location);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
