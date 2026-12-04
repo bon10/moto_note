@@ -2373,6 +2373,295 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
   }
 }
 
+class $MileageOverduesTable extends MileageOverdues
+    with TableInfo<$MileageOverduesTable, MileageOverdueRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MileageOverduesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<String> bikeId = GeneratedColumn<String>(
+      'bike_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES bikes (id) ON DELETE CASCADE'));
+  static const VerificationMeta _categoryIdMeta =
+      const VerificationMeta('categoryId');
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+      'category_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES maintenance_categories (id) ON DELETE CASCADE'));
+  static const VerificationMeta _sinceMeta = const VerificationMeta('since');
+  @override
+  late final GeneratedColumn<DateTime> since = GeneratedColumn<DateTime>(
+      'since', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _acknowledgedMeta =
+      const VerificationMeta('acknowledged');
+  @override
+  late final GeneratedColumn<bool> acknowledged = GeneratedColumn<bool>(
+      'acknowledged', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("acknowledged" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [bikeId, categoryId, since, acknowledged];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mileage_overdues';
+  @override
+  VerificationContext validateIntegrity(Insertable<MileageOverdueRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('bike_id')) {
+      context.handle(_bikeIdMeta,
+          bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta));
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+          _categoryIdMeta,
+          categoryId.isAcceptableOrUnknown(
+              data['category_id']!, _categoryIdMeta));
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('since')) {
+      context.handle(
+          _sinceMeta, since.isAcceptableOrUnknown(data['since']!, _sinceMeta));
+    } else if (isInserting) {
+      context.missing(_sinceMeta);
+    }
+    if (data.containsKey('acknowledged')) {
+      context.handle(
+          _acknowledgedMeta,
+          acknowledged.isAcceptableOrUnknown(
+              data['acknowledged']!, _acknowledgedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bikeId, categoryId};
+  @override
+  MileageOverdueRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MileageOverdueRow(
+      bikeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bike_id'])!,
+      categoryId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_id'])!,
+      since: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}since'])!,
+      acknowledged: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}acknowledged'])!,
+    );
+  }
+
+  @override
+  $MileageOverduesTable createAlias(String alias) {
+    return $MileageOverduesTable(attachedDatabase, alias);
+  }
+}
+
+class MileageOverdueRow extends DataClass
+    implements Insertable<MileageOverdueRow> {
+  final String bikeId;
+  final String categoryId;
+  final DateTime since;
+
+  /// 利用者がホームのお知らせで「確認した」を押したか。押すまでお知らせを出し続ける
+  final bool acknowledged;
+  const MileageOverdueRow(
+      {required this.bikeId,
+      required this.categoryId,
+      required this.since,
+      required this.acknowledged});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['bike_id'] = Variable<String>(bikeId);
+    map['category_id'] = Variable<String>(categoryId);
+    map['since'] = Variable<DateTime>(since);
+    map['acknowledged'] = Variable<bool>(acknowledged);
+    return map;
+  }
+
+  MileageOverduesCompanion toCompanion(bool nullToAbsent) {
+    return MileageOverduesCompanion(
+      bikeId: Value(bikeId),
+      categoryId: Value(categoryId),
+      since: Value(since),
+      acknowledged: Value(acknowledged),
+    );
+  }
+
+  factory MileageOverdueRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MileageOverdueRow(
+      bikeId: serializer.fromJson<String>(json['bikeId']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      since: serializer.fromJson<DateTime>(json['since']),
+      acknowledged: serializer.fromJson<bool>(json['acknowledged']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bikeId': serializer.toJson<String>(bikeId),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'since': serializer.toJson<DateTime>(since),
+      'acknowledged': serializer.toJson<bool>(acknowledged),
+    };
+  }
+
+  MileageOverdueRow copyWith(
+          {String? bikeId,
+          String? categoryId,
+          DateTime? since,
+          bool? acknowledged}) =>
+      MileageOverdueRow(
+        bikeId: bikeId ?? this.bikeId,
+        categoryId: categoryId ?? this.categoryId,
+        since: since ?? this.since,
+        acknowledged: acknowledged ?? this.acknowledged,
+      );
+  MileageOverdueRow copyWithCompanion(MileageOverduesCompanion data) {
+    return MileageOverdueRow(
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      since: data.since.present ? data.since.value : this.since,
+      acknowledged: data.acknowledged.present
+          ? data.acknowledged.value
+          : this.acknowledged,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MileageOverdueRow(')
+          ..write('bikeId: $bikeId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('since: $since, ')
+          ..write('acknowledged: $acknowledged')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bikeId, categoryId, since, acknowledged);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MileageOverdueRow &&
+          other.bikeId == this.bikeId &&
+          other.categoryId == this.categoryId &&
+          other.since == this.since &&
+          other.acknowledged == this.acknowledged);
+}
+
+class MileageOverduesCompanion extends UpdateCompanion<MileageOverdueRow> {
+  final Value<String> bikeId;
+  final Value<String> categoryId;
+  final Value<DateTime> since;
+  final Value<bool> acknowledged;
+  final Value<int> rowid;
+  const MileageOverduesCompanion({
+    this.bikeId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.since = const Value.absent(),
+    this.acknowledged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MileageOverduesCompanion.insert({
+    required String bikeId,
+    required String categoryId,
+    required DateTime since,
+    this.acknowledged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : bikeId = Value(bikeId),
+        categoryId = Value(categoryId),
+        since = Value(since);
+  static Insertable<MileageOverdueRow> custom({
+    Expression<String>? bikeId,
+    Expression<String>? categoryId,
+    Expression<DateTime>? since,
+    Expression<bool>? acknowledged,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bikeId != null) 'bike_id': bikeId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (since != null) 'since': since,
+      if (acknowledged != null) 'acknowledged': acknowledged,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MileageOverduesCompanion copyWith(
+      {Value<String>? bikeId,
+      Value<String>? categoryId,
+      Value<DateTime>? since,
+      Value<bool>? acknowledged,
+      Value<int>? rowid}) {
+    return MileageOverduesCompanion(
+      bikeId: bikeId ?? this.bikeId,
+      categoryId: categoryId ?? this.categoryId,
+      since: since ?? this.since,
+      acknowledged: acknowledged ?? this.acknowledged,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bikeId.present) {
+      map['bike_id'] = Variable<String>(bikeId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<DateTime>(since.value);
+    }
+    if (acknowledged.present) {
+      map['acknowledged'] = Variable<bool>(acknowledged.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MileageOverduesCompanion(')
+          ..write('bikeId: $bikeId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('since: $since, ')
+          ..write('acknowledged: $acknowledged, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2384,6 +2673,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MaintenanceCommentsTable maintenanceComments =
       $MaintenanceCommentsTable(this);
   late final $FuelRecordsTable fuelRecords = $FuelRecordsTable(this);
+  late final $MileageOverduesTable mileageOverdues =
+      $MileageOverduesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2393,7 +2684,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         maintenanceCategories,
         maintenanceRecords,
         maintenanceComments,
-        fuelRecords
+        fuelRecords,
+        mileageOverdues
       ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
@@ -2417,6 +2709,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
                 limitUpdateKind: UpdateKind.delete),
             result: [
               TableUpdate('fuel_records', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('bikes',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('mileage_overdues', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('maintenance_categories',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('mileage_overdues', kind: UpdateKind.delete),
             ],
           ),
         ],
@@ -2491,6 +2797,22 @@ final class $$BikesTableReferences
         .filter((f) => f.bikeId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_fuelRecordsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$MileageOverduesTable, List<MileageOverdueRow>>
+      _mileageOverduesRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.mileageOverdues,
+              aliasName: 'bikes__id__mileage_overdues__bike_id');
+
+  $$MileageOverduesTableProcessedTableManager get mileageOverduesRefs {
+    final manager =
+        $$MileageOverduesTableTableManager($_db, $_db.mileageOverdues)
+            .filter((f) => f.bikeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_mileageOverduesRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -2584,6 +2906,27 @@ class $$BikesTableFilterComposer extends Composer<_$AppDatabase, $BikesTable> {
             $$FuelRecordsTableFilterComposer(
               $db: $db,
               $table: $db.fuelRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> mileageOverduesRefs(
+      Expression<bool> Function($$MileageOverduesTableFilterComposer f) f) {
+    final $$MileageOverduesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mileageOverdues,
+        getReferencedColumn: (t) => t.bikeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MileageOverduesTableFilterComposer(
+              $db: $db,
+              $table: $db.mileageOverdues,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -2751,6 +3094,27 @@ class $$BikesTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> mileageOverduesRefs<T extends Object>(
+      Expression<T> Function($$MileageOverduesTableAnnotationComposer a) f) {
+    final $$MileageOverduesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mileageOverdues,
+        getReferencedColumn: (t) => t.bikeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MileageOverduesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mileageOverdues,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$BikesTableTableManager extends RootTableManager<
@@ -2765,7 +3129,9 @@ class $$BikesTableTableManager extends RootTableManager<
     (BikeRow, $$BikesTableReferences),
     BikeRow,
     PrefetchHooks Function(
-        {bool maintenanceRecordsRefs, bool fuelRecordsRefs})> {
+        {bool maintenanceRecordsRefs,
+        bool fuelRecordsRefs,
+        bool mileageOverduesRefs})> {
   $$BikesTableTableManager(_$AppDatabase db, $BikesTable table)
       : super(TableManagerState(
           db: db,
@@ -2853,12 +3219,15 @@ class $$BikesTableTableManager extends RootTableManager<
                   (e.readTable(table), $$BikesTableReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: (
-              {maintenanceRecordsRefs = false, fuelRecordsRefs = false}) {
+              {maintenanceRecordsRefs = false,
+              fuelRecordsRefs = false,
+              mileageOverduesRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (maintenanceRecordsRefs) db.maintenanceRecords,
-                if (fuelRecordsRefs) db.fuelRecords
+                if (fuelRecordsRefs) db.fuelRecords,
+                if (mileageOverduesRefs) db.mileageOverdues
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -2888,6 +3257,19 @@ class $$BikesTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.bikeId == item.id),
+                        typedResults: items),
+                  if (mileageOverduesRefs)
+                    await $_getPrefetchedData<BikeRow, $BikesTable,
+                            MileageOverdueRow>(
+                        currentTable: table,
+                        referencedTable: $$BikesTableReferences
+                            ._mileageOverduesRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$BikesTableReferences(db, table, p0)
+                                .mileageOverduesRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.bikeId == item.id),
                         typedResults: items)
                 ];
               },
@@ -2908,7 +3290,9 @@ typedef $$BikesTableProcessedTableManager = ProcessedTableManager<
     (BikeRow, $$BikesTableReferences),
     BikeRow,
     PrefetchHooks Function(
-        {bool maintenanceRecordsRefs, bool fuelRecordsRefs})>;
+        {bool maintenanceRecordsRefs,
+        bool fuelRecordsRefs,
+        bool mileageOverduesRefs})>;
 typedef $$MaintenanceCategoriesTableCreateCompanionBuilder
     = MaintenanceCategoriesCompanion Function({
   required String id,
@@ -2949,6 +3333,23 @@ final class $$MaintenanceCategoriesTableReferences extends BaseReferences<
 
     final cache =
         $_typedResult.readTableOrNull(_maintenanceRecordsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$MileageOverduesTable, List<MileageOverdueRow>>
+      _mileageOverduesRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.mileageOverdues,
+              aliasName:
+                  'maintenance_categories__id__mileage_overdues__category_id');
+
+  $$MileageOverduesTableProcessedTableManager get mileageOverduesRefs {
+    final manager = $$MileageOverduesTableTableManager(
+            $_db, $_db.mileageOverdues)
+        .filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_mileageOverduesRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -2995,6 +3396,27 @@ class $$MaintenanceCategoriesTableFilterComposer
             $$MaintenanceRecordsTableFilterComposer(
               $db: $db,
               $table: $db.maintenanceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> mileageOverduesRefs(
+      Expression<bool> Function($$MileageOverduesTableFilterComposer f) f) {
+    final $$MileageOverduesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mileageOverdues,
+        getReferencedColumn: (t) => t.categoryId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MileageOverduesTableFilterComposer(
+              $db: $db,
+              $table: $db.mileageOverdues,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -3082,6 +3504,27 @@ class $$MaintenanceCategoriesTableAnnotationComposer
                 ));
     return f(composer);
   }
+
+  Expression<T> mileageOverduesRefs<T extends Object>(
+      Expression<T> Function($$MileageOverduesTableAnnotationComposer a) f) {
+    final $$MileageOverduesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.mileageOverdues,
+        getReferencedColumn: (t) => t.categoryId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$MileageOverduesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.mileageOverdues,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$MaintenanceCategoriesTableTableManager extends RootTableManager<
@@ -3095,7 +3538,8 @@ class $$MaintenanceCategoriesTableTableManager extends RootTableManager<
     $$MaintenanceCategoriesTableUpdateCompanionBuilder,
     (MaintenanceCategoryRow, $$MaintenanceCategoriesTableReferences),
     MaintenanceCategoryRow,
-    PrefetchHooks Function({bool maintenanceRecordsRefs})> {
+    PrefetchHooks Function(
+        {bool maintenanceRecordsRefs, bool mileageOverduesRefs})> {
   $$MaintenanceCategoriesTableTableManager(
       _$AppDatabase db, $MaintenanceCategoriesTable table)
       : super(TableManagerState(
@@ -3152,11 +3596,13 @@ class $$MaintenanceCategoriesTableTableManager extends RootTableManager<
                     $$MaintenanceCategoriesTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({maintenanceRecordsRefs = false}) {
+          prefetchHooksCallback: (
+              {maintenanceRecordsRefs = false, mileageOverduesRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
-                if (maintenanceRecordsRefs) db.maintenanceRecords
+                if (maintenanceRecordsRefs) db.maintenanceRecords,
+                if (mileageOverduesRefs) db.mileageOverdues
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -3171,6 +3617,20 @@ class $$MaintenanceCategoriesTableTableManager extends RootTableManager<
                             $$MaintenanceCategoriesTableReferences(
                                     db, table, p0)
                                 .maintenanceRecordsRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.categoryId == item.id),
+                        typedResults: items),
+                  if (mileageOverduesRefs)
+                    await $_getPrefetchedData<MaintenanceCategoryRow,
+                            $MaintenanceCategoriesTable, MileageOverdueRow>(
+                        currentTable: table,
+                        referencedTable: $$MaintenanceCategoriesTableReferences
+                            ._mileageOverduesRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$MaintenanceCategoriesTableReferences(
+                                    db, table, p0)
+                                .mileageOverduesRefs,
                         referencedItemsForCurrentItem:
                             (item, referencedItems) => referencedItems
                                 .where((e) => e.categoryId == item.id),
@@ -3194,7 +3654,8 @@ typedef $$MaintenanceCategoriesTableProcessedTableManager
         $$MaintenanceCategoriesTableUpdateCompanionBuilder,
         (MaintenanceCategoryRow, $$MaintenanceCategoriesTableReferences),
         MaintenanceCategoryRow,
-        PrefetchHooks Function({bool maintenanceRecordsRefs})>;
+        PrefetchHooks Function(
+            {bool maintenanceRecordsRefs, bool mileageOverduesRefs})>;
 typedef $$MaintenanceRecordsTableCreateCompanionBuilder
     = MaintenanceRecordsCompanion Function({
   required String id,
@@ -4314,6 +4775,349 @@ typedef $$FuelRecordsTableProcessedTableManager = ProcessedTableManager<
     (FuelRecordRow, $$FuelRecordsTableReferences),
     FuelRecordRow,
     PrefetchHooks Function({bool bikeId})>;
+typedef $$MileageOverduesTableCreateCompanionBuilder = MileageOverduesCompanion
+    Function({
+  required String bikeId,
+  required String categoryId,
+  required DateTime since,
+  Value<bool> acknowledged,
+  Value<int> rowid,
+});
+typedef $$MileageOverduesTableUpdateCompanionBuilder = MileageOverduesCompanion
+    Function({
+  Value<String> bikeId,
+  Value<String> categoryId,
+  Value<DateTime> since,
+  Value<bool> acknowledged,
+  Value<int> rowid,
+});
+
+final class $$MileageOverduesTableReferences extends BaseReferences<
+    _$AppDatabase, $MileageOverduesTable, MileageOverdueRow> {
+  $$MileageOverduesTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $BikesTable _bikeIdTable(_$AppDatabase db) =>
+      db.bikes.createAlias('mileage_overdues__bike_id__bikes__id');
+
+  $$BikesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<String>('bike_id')!;
+
+    final manager = $$BikesTableTableManager($_db, $_db.bikes)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $MaintenanceCategoriesTable _categoryIdTable(_$AppDatabase db) => db
+      .maintenanceCategories
+      .createAlias('mileage_overdues__category_id__maintenance_categories__id');
+
+  $$MaintenanceCategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<String>('category_id')!;
+
+    final manager = $$MaintenanceCategoriesTableTableManager(
+            $_db, $_db.maintenanceCategories)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$MileageOverduesTableFilterComposer
+    extends Composer<_$AppDatabase, $MileageOverduesTable> {
+  $$MileageOverduesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get since => $composableBuilder(
+      column: $table.since, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get acknowledged => $composableBuilder(
+      column: $table.acknowledged, builder: (column) => ColumnFilters(column));
+
+  $$BikesTableFilterComposer get bikeId {
+    final $$BikesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableFilterComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MaintenanceCategoriesTableFilterComposer get categoryId {
+    final $$MaintenanceCategoriesTableFilterComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $db.maintenanceCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCategoriesTableFilterComposer(
+                  $db: $db,
+                  $table: $db.maintenanceCategories,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+}
+
+class $$MileageOverduesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MileageOverduesTable> {
+  $$MileageOverduesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get since => $composableBuilder(
+      column: $table.since, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get acknowledged => $composableBuilder(
+      column: $table.acknowledged,
+      builder: (column) => ColumnOrderings(column));
+
+  $$BikesTableOrderingComposer get bikeId {
+    final $$BikesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableOrderingComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MaintenanceCategoriesTableOrderingComposer get categoryId {
+    final $$MaintenanceCategoriesTableOrderingComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $db.maintenanceCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCategoriesTableOrderingComposer(
+                  $db: $db,
+                  $table: $db.maintenanceCategories,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+}
+
+class $$MileageOverduesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MileageOverduesTable> {
+  $$MileageOverduesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get since =>
+      $composableBuilder(column: $table.since, builder: (column) => column);
+
+  GeneratedColumn<bool> get acknowledged => $composableBuilder(
+      column: $table.acknowledged, builder: (column) => column);
+
+  $$BikesTableAnnotationComposer get bikeId {
+    final $$BikesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$MaintenanceCategoriesTableAnnotationComposer get categoryId {
+    final $$MaintenanceCategoriesTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.categoryId,
+            referencedTable: $db.maintenanceCategories,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$MaintenanceCategoriesTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.maintenanceCategories,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+}
+
+class $$MileageOverduesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MileageOverduesTable,
+    MileageOverdueRow,
+    $$MileageOverduesTableFilterComposer,
+    $$MileageOverduesTableOrderingComposer,
+    $$MileageOverduesTableAnnotationComposer,
+    $$MileageOverduesTableCreateCompanionBuilder,
+    $$MileageOverduesTableUpdateCompanionBuilder,
+    (MileageOverdueRow, $$MileageOverduesTableReferences),
+    MileageOverdueRow,
+    PrefetchHooks Function({bool bikeId, bool categoryId})> {
+  $$MileageOverduesTableTableManager(
+      _$AppDatabase db, $MileageOverduesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MileageOverduesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MileageOverduesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MileageOverduesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> bikeId = const Value.absent(),
+            Value<String> categoryId = const Value.absent(),
+            Value<DateTime> since = const Value.absent(),
+            Value<bool> acknowledged = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MileageOverduesCompanion(
+            bikeId: bikeId,
+            categoryId: categoryId,
+            since: since,
+            acknowledged: acknowledged,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String bikeId,
+            required String categoryId,
+            required DateTime since,
+            Value<bool> acknowledged = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MileageOverduesCompanion.insert(
+            bikeId: bikeId,
+            categoryId: categoryId,
+            since: since,
+            acknowledged: acknowledged,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$MileageOverduesTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({bikeId = false, categoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (bikeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.bikeId,
+                    referencedTable:
+                        $$MileageOverduesTableReferences._bikeIdTable(db),
+                    referencedColumn:
+                        $$MileageOverduesTableReferences._bikeIdTable(db).id,
+                  ) as T;
+                }
+                if (categoryId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.categoryId,
+                    referencedTable:
+                        $$MileageOverduesTableReferences._categoryIdTable(db),
+                    referencedColumn: $$MileageOverduesTableReferences
+                        ._categoryIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$MileageOverduesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MileageOverduesTable,
+    MileageOverdueRow,
+    $$MileageOverduesTableFilterComposer,
+    $$MileageOverduesTableOrderingComposer,
+    $$MileageOverduesTableAnnotationComposer,
+    $$MileageOverduesTableCreateCompanionBuilder,
+    $$MileageOverduesTableUpdateCompanionBuilder,
+    (MileageOverdueRow, $$MileageOverduesTableReferences),
+    MileageOverdueRow,
+    PrefetchHooks Function({bool bikeId, bool categoryId})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4328,4 +5132,6 @@ class $AppDatabaseManager {
       $$MaintenanceCommentsTableTableManager(_db, _db.maintenanceComments);
   $$FuelRecordsTableTableManager get fuelRecords =>
       $$FuelRecordsTableTableManager(_db, _db.fuelRecords);
+  $$MileageOverduesTableTableManager get mileageOverdues =>
+      $$MileageOverduesTableTableManager(_db, _db.mileageOverdues);
 }

@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../models/bike.dart';
 import '../../maintenance/providers/maintenance_provider.dart';
+import '../../maintenance/reminder.dart';
 import '../../maintenance/widgets/bike_maintenance_section.dart';
+import '../../maintenance/widgets/mileage_overdue_banner.dart';
 import '../providers/bike_provider.dart';
 import '../widgets/bike_card.dart';
 
@@ -52,9 +54,10 @@ class BikeListScreen extends ConsumerWidget {
     return ListView.builder(
       // 最後のカードが ＋ ボタンに隠れないよう、下に余白をとる
       padding: const EdgeInsets.only(top: 8, bottom: 96),
-      itemCount: bikes.length,
+      itemCount: bikes.length + 1,
       itemBuilder: (context, index) {
-        return _BikeListItem(bike: bikes[index]);
+        if (index == 0) return const MileageOverdueBanner();
+        return _BikeListItem(bike: bikes[index - 1]);
       },
     );
   }
@@ -83,6 +86,7 @@ class _BikeListItem extends ConsumerWidget {
       nextMaintenanceInfo: nextReminder == null
           ? null
           : '${nextReminder.category.name}（${remainingLabel(nextReminder)}）',
+      nextMaintenanceOverdue: nextReminder?.status == ReminderStatus.overdue,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../models/fuel_record.dart';
 import '../../bikes/providers/bike_provider.dart';
 import '../../maintenance/reminder_scheduler.dart';
+import '../../maintenance/widgets/mileage_overdue_banner.dart';
 import '../fuel_format.dart';
 import '../providers/fuel_provider.dart';
 
@@ -211,10 +212,6 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
 
     setState(() => _saving = true);
     try {
-      final mileageBefore =
-          (await ref.read(bikeRepositoryProvider).getBike(bikeId))
-              ?.currentMileage;
-
       final now = DateTime.now();
       await ref.read(fuelRepositoryProvider).saveRecord(FuelRecord(
             id: _original?.id ?? '',
@@ -227,15 +224,16 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
             createdAt: _original?.createdAt ?? now,
             updatedAt: now,
           ));
-      // 給油でバイクの走行距離が増えた場合に、距離で決まるメンテナンスの通知を判定し直す
-      await ref
-          .read(reminderSchedulerProvider)
-          .refreshBike(bikeId, mileageBefore: mileageBefore);
+      // 給油でバイクの走行距離が増えた場合に、距離で決まるメンテナンスの時期を判定し直す
+      final newlyOverdue =
+          await ref.read(reminderSchedulerProvider).refreshBike(bikeId);
 
       if (mounted) {
         context.pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_isEditing ? '給油記録を更新しました' : '給油を記録しました')),
+        showSavedSnackBar(
+          context,
+          _isEditing ? '給油記録を更新しました' : '給油を記録しました',
+          newlyOverdue,
         );
       }
     } catch (e) {

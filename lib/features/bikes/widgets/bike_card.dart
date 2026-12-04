@@ -9,16 +9,24 @@ class BikeCard extends StatelessWidget {
   final String? lastMaintenanceDate;
   final String? nextMaintenanceInfo;
 
+  /// 次回の時期を過ぎているか。過ぎていれば赤で出し、まだの項目と見分けられるようにする
+  final bool nextMaintenanceOverdue;
+
   const BikeCard({
     super.key,
     required this.bike,
     required this.onTap,
     this.lastMaintenanceDate,
     this.nextMaintenanceInfo,
+    this.nextMaintenanceOverdue = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    // バイク詳細の「次のメンテナンス」で過ぎた項目に使う色と揃える
+    final nextColor = nextMaintenanceOverdue
+        ? Colors.red
+        : Theme.of(context).colorScheme.primary;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       clipBehavior: Clip.antiAlias,
@@ -84,16 +92,16 @@ class BikeCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            Icons.notifications_active,
+                            nextMaintenanceOverdue ? Icons.error : Icons.notifications_active,
                             size: 16,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: nextColor,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               '次回: $nextMaintenanceInfo',
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.primary,
+                                    color: nextColor,
                                   ),
                               // 項目名のあとに残りの距離・日数が続く。1 行では残りが切れて見えないため 2 行まで出す
                               maxLines: 2,

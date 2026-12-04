@@ -96,6 +96,25 @@ class FuelRecords extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// 走行距離が次回の目安距離を超えた日。バイクと項目の組ごとに 1 行。
+///
+/// 超えたその日から数えて後日に通知するため、起点の日を残しておく。
+/// 通知の予約は記録を保存するたびに作り直すので、日を残しておかないと起点が毎回ずれる
+@DataClassName('MileageOverdueRow')
+class MileageOverdues extends Table {
+  TextColumn get bikeId =>
+      text().references(Bikes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get categoryId => text()
+      .references(MaintenanceCategories, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get since => dateTime()();
+
+  /// 利用者がホームのお知らせで「確認した」を押したか。押すまでお知らせを出し続ける
+  BoolColumn get acknowledged => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {bikeId, categoryId};
+}
+
 /// 端末内に保存するアプリのデータベース
 @DriftDatabase(
   tables: [
@@ -104,15 +123,16 @@ class FuelRecords extends Table {
     MaintenanceRecords,
     MaintenanceComments,
     FuelRecords,
+    MileageOverdues,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
-  /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加
+  /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -129,6 +149,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.createTable(fuelRecords);
+          }
+          if (from < 4) {
+            await m.createTable(mileageOverdues);
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする

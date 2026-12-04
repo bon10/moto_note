@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/services/notification_service.dart';
 import '../../models/bike.dart';
-import '../../models/maintenance_category.dart';
-import '../../models/maintenance_record.dart';
 import '../bikes/providers/bike_provider.dart';
+import '../settings/providers/mileage_follow_up_provider.dart';
 import 'providers/maintenance_provider.dart';
 import 'reminder.dart';
 
@@ -53,8 +52,12 @@ class LocalReminderNotifier implements ReminderNotifier {
     required String body,
     required String payload,
   }) {
-    return NotificationService.instance
-        .showNotification(id: id, title: title, body: body, payload: payload);
+    return NotificationService.instance.showNotification(
+      id: id,
+      title: title,
+      body: body,
+      payload: payload,
+    );
   }
 
   @override
@@ -66,44 +69,80 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
     bikes: ref.watch(bikeRepositoryProvider),
     maintenance: ref.watch(maintenanceRepositoryProvider),
     notifier: LocalReminderNotifier(),
+    followUp: () async {
+      if (!await ref.read(mileageNotifyEnabledProvider.future)) return null;
+      if (await ref.read(mileageNotifyTimingProvider.future) == MileageNotifyTiming.immediate) {
+        return const MileageFollowUp.immediate();
+      }
+      final time = await ref.read(mileageNotifyTimeProvider.future);
+      return MileageFollowUp(
+        days: await ref.read(mileageFollowUpDaysProvider.future),
+        hour: time.hour,
+        minute: time.minute,
+      );
+    },
   );
 });
 
-/// メンテナンス時期の通知を予約・表示する。
+/// 走行距離が次回の目安距離を超えたときに、端末へ通知する時期（通知設定で選ぶ）
+class MileageFollowUp {
+  /// 超えたその場で通知するか。true なら [days]・[hour]・[minute] は使わない
+  final bool immediate;
+
+  /// 超えた日から何日後か（1〜30 日）
+  final int days;
+  final int hour;
+  final int minute;
+
+  const MileageFollowUp({required this.days, required this.hour, required this.minute})
+      : immediate = false;
+
+  const MileageFollowUp.immediate()
+      : immediate = true,
+        days = 0,
+        hour = 0,
+        minute = 0;
+}
+
+/// メンテナンス時期の通知を予約する。
 ///
 /// - 期間の間隔がある項目：次回の日付の朝 9 時に届くよう予約する
-/// - 距離の間隔がある項目：端末は走行距離を自動では知らないため予約できない。
-///   代わりに、走行距離が更新されて次回の距離を超えたその時点で通知を表示する
+/// - 距離の間隔がある項目：端末は走行距離を自動では知らず、走行距離が次回の目安距離を超えるのは
+///   利用者がアプリで走行距離を入力したときになる。その場では利用者が画面を見ているので通知せず、
+///   [refreshBike] の戻り値を使って画面側で知らせる。そのうえで、端末への通知を有効にしていれば、
+///   設定（[followUp]）に従い、超えたその場で 1 度だけ通知するか、超えた日から設定した日数後の
+///   設定した時刻に、まだ記録していなければ届くよう 1 度だけ予約する。その時刻を過ぎたあとは予約し直さない
 ///
 /// 記録・バイク・項目が変わるたびに、画面側から [refreshBike] か [refreshAll] を呼ぶ。
 class ReminderScheduler {
   final BikeRepository bikes;
   final MaintenanceRepository maintenance;
   final ReminderNotifier notifier;
+
+  /// 走行距離が目安距離を超えたときに端末へ通知する時期。端末への通知を切っていれば null
+  final Future<MileageFollowUp?> Function() followUp;
   final DateTime Function() clock;
 
   ReminderScheduler({
     required this.bikes,
     required this.maintenance,
     required this.notifier,
+    required this.followUp,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
   static const _notifyHour = 9;
 
-  /// バイク 1 台分の通知を予約し直す。
+  /// バイク 1 台分の通知を予約し直し、今回はじめて走行距離が次回の目安距離を超えた項目を返す。
   ///
-  /// [mileageBefore] には更新前の走行距離を渡す。走行距離が増えて
-  /// 次回の距離を超えた項目があれば、その場で通知を表示する。
-  ///
-  /// 通知の失敗（権限が無い等）で記録の保存まで失敗扱いにしないよう、例外は投げずにログに出す。
-  Future<void> refreshBike(String bikeId, {int? mileageBefore}) async {
+  /// 通知の失敗（権限が無い等）で記録の保存まで失敗扱いにしないよう、例外は投げずにログに出し、空のリストを返す。
+  Future<List<MaintenanceReminder>> refreshBike(String bikeId) async {
     try {
       final bike = await bikes.getBike(bikeId);
       final categories = await maintenance.getCategories();
       if (bike == null) {
         await _cancelAll(bikeId, categories.map((c) => c.id));
-        return;
+        return [];
       }
       final records = await maintenance.getRecords(bikeId: bikeId);
       final now = clock();
@@ -118,12 +157,10 @@ class ReminderScheduler {
       for (final reminder in reminders) {
         await _scheduleByDate(bike, reminder, now);
       }
-
-      if (mileageBefore != null && bike.currentMileage > mileageBefore) {
-        await _showNewlyOverdueByMileage(bike, reminders, mileageBefore, categories, records, now);
-      }
+      return await _updateMileageOverdues(bike, reminders, now);
     } catch (e, st) {
       debugPrint('メンテナンス通知の更新に失敗しました: $e\n$st');
+      return [];
     }
   }
 
@@ -147,6 +184,7 @@ class ReminderScheduler {
   Future<void> _cancelAll(String bikeId, Iterable<String> categoryIds) async {
     for (final categoryId in categoryIds) {
       await notifier.cancel(notificationId(bikeId, categoryId));
+      await notifier.cancel(notificationId(bikeId, categoryId, mileage: true));
     }
   }
 
@@ -166,37 +204,60 @@ class ReminderScheduler {
     );
   }
 
-  Future<void> _showNewlyOverdueByMileage(
+  /// 距離を超えた日を記録・削除し、後日の通知を予約する。今回はじめて超えた項目を返す
+  Future<List<MaintenanceReminder>> _updateMileageOverdues(
     Bike bike,
     List<MaintenanceReminder> reminders,
-    int mileageBefore,
-    List<MaintenanceCategory> categories,
-    List<MaintenanceRecord> records,
     DateTime now,
   ) async {
-    final before = computeReminders(
-      bike: bike.copyWith(currentMileage: mileageBefore),
-      categories: categories,
-      records: records,
-      now: now,
-    );
-    final overdueBefore = before
-        .where((r) => r.isOverdueByMileage)
-        .map((r) => r.category.id)
-        .toSet();
+    final overdueSince = await maintenance.getMileageOverdues(bike.id);
+    final followUpTiming = await followUp();
+    final newlyOverdue = <MaintenanceReminder>[];
 
     for (final reminder in reminders) {
-      if (!reminder.isOverdueByMileage) continue;
-      if (overdueBefore.contains(reminder.category.id)) continue;
+      final categoryId = reminder.category.id;
+      if (!reminder.isOverdueByMileage) {
+        // その項目を記録した・走行距離を直した等で超えていない状態に戻ったら、起点の日も消す
+        if (overdueSince.containsKey(categoryId)) {
+          await maintenance.clearMileageOverdue(bike.id, categoryId);
+        }
+        continue;
+      }
+
       final formatter = NumberFormat('#,###');
-      await notifier.show(
-        id: notificationId(bike.id, reminder.category.id, mileage: true),
-        title: '${bike.name}：${reminder.category.name}の時期です',
-        body: '前回から ${formatter.format(reminder.category.intervalKm)}km を超えました'
-            '（現在 ${formatter.format(bike.currentMileage)}km）',
+      final title = '${bike.name}：${reminder.category.name}の時期です';
+      final body =
+          '走行距離が次回の目安距離（前回から ${formatter.format(reminder.category.intervalKm)}km）を超えています';
+
+      var since = overdueSince[categoryId];
+      if (since == null) {
+        since = now;
+        await maintenance.setMileageOverdue(bike.id, categoryId, since);
+        newlyOverdue.add(reminder);
+        if (followUpTiming != null && followUpTiming.immediate) {
+          await notifier.show(
+            id: notificationId(bike.id, categoryId, mileage: true),
+            title: title,
+            body: body,
+            payload: _reminderPayload(bike.id),
+          );
+        }
+      }
+
+      if (followUpTiming == null || followUpTiming.immediate) continue;
+      final day = since.add(Duration(days: followUpTiming.days));
+      final at = DateTime(
+          day.year, day.month, day.day, followUpTiming.hour, followUpTiming.minute);
+      if (!at.isAfter(now)) continue;
+      await notifier.schedule(
+        id: notificationId(bike.id, categoryId, mileage: true),
+        title: title,
+        body: body,
+        at: at,
         payload: _reminderPayload(bike.id),
       );
     }
+    return newlyOverdue;
   }
 }
 

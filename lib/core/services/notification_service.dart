@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:workmanager/workmanager.dart';
@@ -192,6 +193,23 @@ class NotificationService {
       payload: payload,
     );
   }
+
+  static const _systemSettings = MethodChannel('moto_note/system_settings');
+
+  /// 端末の設定で、このアプリの通知が許可されているか。確かめられない端末では null
+  Future<bool?> areNotificationsAllowed() async {
+    final ios = _notifications.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) return (await ios.checkPermissions())?.isEnabled;
+    final android = _notifications.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) return android.areNotificationsEnabled();
+    return null;
+  }
+
+  /// 端末の設定アプリで、このアプリの通知設定を開く（iOS 15 以前と Android 7 以前は、このアプリの設定画面）
+  Future<void> openNotificationSettings() =>
+      _systemSettings.invokeMethod<void>('openNotificationSettings');
 
   /// 即座に通知を表示
   Future<void> showNotification({

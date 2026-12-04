@@ -8,6 +8,7 @@ import '../../../models/maintenance_record.dart';
 import '../../bikes/providers/bike_provider.dart';
 import '../providers/maintenance_provider.dart';
 import '../reminder_scheduler.dart';
+import '../widgets/mileage_overdue_banner.dart';
 
 /// メンテナンス記録の作成・編集画面。
 /// [recordId] があれば編集、なければ新規作成（[bikeId] で対象バイクを初期選択する）
@@ -249,9 +250,6 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
 
     setState(() => _saving = true);
     try {
-      final mileageBefore =
-          (await ref.read(bikeRepositoryProvider).getBike(bikeId))?.currentMileage;
-
       final now = DateTime.now();
       final record = MaintenanceRecord(
         id: _original?.id ?? '',
@@ -270,14 +268,15 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
         updatedAt: now,
       );
       await ref.read(maintenanceRepositoryProvider).saveRecord(record);
-      await ref
-          .read(reminderSchedulerProvider)
-          .refreshBike(bikeId, mileageBefore: mileageBefore);
+      final newlyOverdue =
+          await ref.read(reminderSchedulerProvider).refreshBike(bikeId);
 
       if (mounted) {
         context.pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_isEditing ? '記録を更新しました' : '記録しました')),
+        showSavedSnackBar(
+          context,
+          _isEditing ? '記録を更新しました' : '記録しました',
+          newlyOverdue,
         );
       }
     } catch (e) {

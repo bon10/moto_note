@@ -8,6 +8,8 @@ import '../../../models/bike.dart';
 import '../providers/bike_provider.dart';
 import '../../../core/services/image_store.dart';
 import '../../maintenance/reminder_scheduler.dart';
+import '../../maintenance/reminder.dart';
+import '../../maintenance/widgets/mileage_overdue_banner.dart';
 
 /// バイク登録・編集フォーム画面
 class BikeFormScreen extends ConsumerStatefulWidget {
@@ -441,14 +443,13 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
 
       final repository = ref.read(bikeRepositoryProvider);
 
+      var newlyOverdue = <MaintenanceReminder>[];
       if (widget.bikeId != null) {
         // 更新
         await repository.updateBike(bike);
-        // 走行距離が増えて次回の距離を超えた項目があれば、その場で通知する
-        await ref.read(reminderSchedulerProvider).refreshBike(
-              bike.id,
-              mileageBefore: _originalBike?.currentMileage,
-            );
+        // 走行距離を変えた場合に、距離で決まるメンテナンスの時期を判定し直す
+        newlyOverdue =
+            await ref.read(reminderSchedulerProvider).refreshBike(bike.id);
       } else {
         // 新規作成（記録がまだ無いので通知の予約は不要）
         await repository.createBike(bike);
@@ -463,12 +464,10 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
 
       if (mounted) {
         context.pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(widget.bikeId != null
-                ? 'バイク情報を更新しました'
-                : 'バイクを登録しました'),
-          ),
+        showSavedSnackBar(
+          context,
+          widget.bikeId != null ? 'バイク情報を更新しました' : 'バイクを登録しました',
+          newlyOverdue,
         );
       }
     } catch (e) {

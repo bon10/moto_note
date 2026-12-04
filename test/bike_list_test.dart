@@ -78,6 +78,29 @@ void main() {
     await closeDb(tester);
   });
 
+  testWidgets('走行距離が次回の目安距離を超えた項目は、「確認した」を押すまでホームの上部に出す', (tester) async {
+    await tester.runAsync(() async {
+      final bike = await createBike('CB400SF', 12500);
+      await record(bike, 'default-oil', DateTime(2026, 9, 1), 9000);
+      await MaintenanceRepository(db)
+          .setMileageOverdue(bike.id, 'default-oil', DateTime(2026, 12, 1));
+    });
+    await pumpList(tester);
+
+    expect(find.text('走行距離がメンテナンス項目の次回の目安距離を超えました'), findsOneWidget);
+    expect(find.text('CB400SF：オイル交換（500km 超過）'), findsOneWidget);
+
+    await tester.tap(find.text('確認した'));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('走行距離がメンテナンス項目の次回の目安距離を超えました'), findsNothing);
+    // 確認したあとも、カードの「次回」は過ぎていることが分かる表示のまま
+    expect(find.textContaining('500km 超過'), findsOneWidget);
+    await closeDb(tester);
+  });
+
   testWidgets('記録が無いバイクには、最終も次回も出さない', (tester) async {
     await tester.runAsync(() => createBike('セロー', 3000));
     await pumpList(tester);
