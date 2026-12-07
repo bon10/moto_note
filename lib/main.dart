@@ -27,6 +27,9 @@ void main() async {
       child: MyApp(),
     ),
   );
+
+  // 通知の許可は画面を出してから尋ねる。答えを待つと、その間アプリの画面が出ない
+  unawaited(NotificationService.instance.requestPermissions());
 }
 
 class MyApp extends ConsumerStatefulWidget {
