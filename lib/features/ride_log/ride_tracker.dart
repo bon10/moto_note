@@ -1,0 +1,198 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+/// 端末の位置情報の許可
+enum LocationAuthorization {
+  /// まだ尋ねていない
+  notDetermined,
+
+  /// 許可されていない（端末の設定で位置情報サービスを切っている場合を含む）
+  denied,
+
+  /// 使用中のみ許可。アプリが裏に回っても記録は続くが、アプリが終了されると次に開くまで再開しない
+  whenInUse,
+
+  /// 常に許可。アプリが終了されても、iOS がアプリを起動し直して記録を再開する
+  always;
+
+  bool get canRecord => this == whenInUse || this == always;
+}
+
+/// 停車と判定する条件などの、位置の取り方の設定
+class RideTrackingConfig {
+  /// 位置を取る間隔（m）。この距離を動くたびに 1 点取る
+  final double distanceFilterMeters;
+
+  /// 誤差がこれより大きい位置は捨てる（m）
+  final double maxAccuracyMeters;
+
+  /// この半径（m）の中に [stopAfter] とどまったら停車とする
+  final double stopRadiusMeters;
+  final Duration stopAfter;
+
+  /// 停車した地点からこの距離（m）より離れたら、走り出したとして記録を再開する
+  final double resumeRadiusMeters;
+
+  const RideTrackingConfig({
+    this.distanceFilterMeters = 20,
+    this.maxAccuracyMeters = 50,
+    this.stopRadiusMeters = 50,
+    this.stopAfter = const Duration(minutes: 5),
+    this.resumeRadiusMeters = 100,
+  });
+
+  /// 本アプリで使う設定。
+  ///
+  /// 停車までの時間は、信号待ちや渋滞を停車と数えない長さとして 5 分にした。
+  /// シミュレーターで停車を確かめるときだけ、`--dart-define=RIDE_STOP_SECONDS=30` のように短くできる
+  static const standard = RideTrackingConfig(
+    stopAfter: Duration(
+        seconds: int.fromEnvironment('RIDE_STOP_SECONDS', defaultValue: 300)),
+  );
+
+  Map<String, Object> toMap() => {
+        'distanceFilter': distanceFilterMeters,
+        'maxAccuracy': maxAccuracyMeters,
+        'stopRadius': stopRadiusMeters,
+        'stopSeconds': stopAfter.inSeconds,
+        'resumeRadius': resumeRadiusMeters,
+      };
+}
+
+/// 位置の取得側（iOS のネイティブコード）から届く出来事
+sealed class RideTrackerEvent {
+  final DateTime at;
+  const RideTrackerEvent(this.at);
+
+  static RideTrackerEvent? fromMap(Map<Object?, Object?> map) {
+    final at = DateTime.fromMillisecondsSinceEpoch((map['t'] as num).toInt());
+    return switch (map['type']) {
+      'point' => RidePointEvent(
+          at: at,
+          latitude: (map['lat'] as num).toDouble(),
+          longitude: (map['lng'] as num).toDouble(),
+          accuracy: (map['acc'] as num).toDouble(),
+          afterGap: map['gap'] == true,
+        ),
+      'stop' => RideStopEvent(
+          at: at,
+          latitude: (map['lat'] as num).toDouble(),
+          longitude: (map['lng'] as num).toDouble(),
+        ),
+      'resume' => RideResumeEvent(at),
+      _ => null,
+    };
+  }
+}
+
+/// 走行中に取った位置
+class RidePointEvent extends RideTrackerEvent {
+  final double latitude;
+  final double longitude;
+  final double accuracy;
+  final bool afterGap;
+
+  const RidePointEvent({
+    required DateTime at,
+    required this.latitude,
+    required this.longitude,
+    required this.accuracy,
+    this.afterGap = false,
+  }) : super(at);
+}
+
+/// 停車した。[at] は停車した地点に着いた日時（停車と判定した日時ではない）
+class RideStopEvent extends RideTrackerEvent {
+  final double latitude;
+  final double longitude;
+
+  const RideStopEvent({
+    required DateTime at,
+    required this.latitude,
+    required this.longitude,
+  }) : super(at);
+}
+
+/// 停車のあと走り出した
+class RideResumeEvent extends RideTrackerEvent {
+  const RideResumeEvent(super.at);
+}
+
+/// 位置の取得を行うネイティブコードとのやりとり。
+///
+/// 位置の取得と停車の判定はネイティブ側で行う。iOS がアプリを起動し直して位置を届けるとき、
+/// 画面（Flutter）が立ち上がらないまま動くことがあるため。ネイティブ側は出来事をファイルにためておき、
+/// アプリは [takeEvents] で取り出して DB に移す
+abstract class RideTracker {
+  Future<LocationAuthorization> authorization();
+
+  /// 「使用中のみ許可」を求める。尋ね済みなら今の許可をそのまま返す
+  Future<LocationAuthorization> requestWhenInUse();
+
+  /// 「常に許可」を求める。iOS では 1 回しか尋ねられず、2 回目以降は何も表示されない
+  Future<LocationAuthorization> requestAlways();
+
+  /// 位置の取得を始める。[afterGap] が true なら、最初の点を途切れたあとの点として記録する
+  Future<void> start(RideTrackingConfig config, {bool afterGap = false});
+
+  /// 位置の取得をやめる
+  Future<void> stop();
+
+  /// ネイティブ側が位置を取得中か
+  Future<bool> isActive();
+
+  /// ためてある出来事を古い順に取り出す。取り出した分はネイティブ側から消える
+  Future<List<RideTrackerEvent>> takeEvents();
+
+  /// 出来事がたまったときに届く
+  Stream<void> get eventsAvailable;
+}
+
+/// iOS のネイティブコード（ios/Runner/RideTracker.swift）とのやりとり
+class NativeRideTracker implements RideTracker {
+  static const _channel = MethodChannel('moto_note/ride_tracker');
+  static const _events = EventChannel('moto_note/ride_tracker/events');
+
+  @override
+  Future<LocationAuthorization> authorization() async =>
+      _parse(await _channel.invokeMethod<String>('authorization'));
+
+  @override
+  Future<LocationAuthorization> requestWhenInUse() async =>
+      _parse(await _channel.invokeMethod<String>('requestWhenInUse'));
+
+  @override
+  Future<LocationAuthorization> requestAlways() async =>
+      _parse(await _channel.invokeMethod<String>('requestAlways'));
+
+  @override
+  Future<void> start(RideTrackingConfig config, {bool afterGap = false}) =>
+      _channel.invokeMethod('start', {...config.toMap(), 'afterGap': afterGap});
+
+  @override
+  Future<void> stop() => _channel.invokeMethod('stop');
+
+  @override
+  Future<bool> isActive() async =>
+      await _channel.invokeMethod<bool>('isActive') ?? false;
+
+  @override
+  Future<List<RideTrackerEvent>> takeEvents() async {
+    final raw = await _channel.invokeListMethod<Object?>('takeEvents') ?? [];
+    return [
+      for (final e in raw)
+        if (e is Map) RideTrackerEvent.fromMap(e),
+    ].whereType<RideTrackerEvent>().toList();
+  }
+
+  @override
+  Stream<void> get eventsAvailable => _events.receiveBroadcastStream();
+
+  static LocationAuthorization _parse(String? value) => switch (value) {
+        'always' => LocationAuthorization.always,
+        'whenInUse' => LocationAuthorization.whenInUse,
+        'notDetermined' => LocationAuthorization.notDetermined,
+        _ => LocationAuthorization.denied,
+      };
+}

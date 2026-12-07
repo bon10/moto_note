@@ -1,0 +1,308 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../models/ride_log.dart';
+import '../../bikes/providers/bike_provider.dart';
+import '../providers/ride_log_provider.dart';
+import '../ride_actions.dart';
+import '../ride_math.dart';
+import '../ride_recorder.dart';
+import '../widgets/ride_route_map.dart';
+
+/// 移動ログの画面。記録中は経過時間・距離と「記録を終える」を、保存後は経路と区間の感想を出す
+class RideDetailScreen extends ConsumerStatefulWidget {
+  final String rideId;
+
+  const RideDetailScreen({super.key, required this.rideId});
+
+  @override
+  ConsumerState<RideDetailScreen> createState() => _RideDetailScreenState();
+}
+
+class _RideDetailScreenState extends ConsumerState<RideDetailScreen> {
+  Timer? _ticker;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 記録中の経過時間を 1 秒ごとに進める
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      final ride = ref.read(rideLogProvider(widget.rideId)).value;
+      if (ride != null && ride.isRecording && mounted) setState(() {});
+    });
+    // 画面を開いた時点でたまっている位置を DB に移す
+    ref.read(rideRecorderProvider).sync();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _finish(RideLog ride) async {
+    final confirmed = await confirmSaveRide(context, ride);
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    await saveRide(context, ref, ride);
+    if (mounted) setState(() => _saving = false);
+  }
+
+  Future<void> _delete(RideLog ride) async {
+    final confirmed = await confirmDeleteRide(context, ride);
+    if (confirmed != true || !mounted) return;
+    await ref.read(rideRecorderProvider).delete(ride);
+    if (!mounted) return;
+    context.pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('移動ログを削除しました')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rideAsync = ref.watch(rideLogProvider(widget.rideId));
+    final ride = rideAsync.value;
+    if (ride == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('移動ログ')),
+        body: Center(
+          child: rideAsync.isLoading
+              ? const CircularProgressIndicator()
+              : const Text('移動ログが見つかりません'),
+        ),
+      );
+    }
+
+    final points = ref.watch(ridePointsProvider(ride.id)).value ?? [];
+    final stops = ref.watch(rideStopsProvider(ride.id)).value ?? [];
+    final bike = ref.watch(bikeProvider(ride.bikeId)).value;
+    final durations = computeDurations(ride, stops, now: DateTime.now());
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(ride.isRecording ? '移動ログを記録中' : '移動ログ'),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'delete') _delete(ride);
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(ride.isRecording ? '記録をやめて削除' : '削除'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: ride.isRecording
+          ? _RecordingView(
+              ride: ride,
+              points: points,
+              stops: stops,
+              durations: durations,
+              saving: _saving,
+              onFinish: () => _finish(ride),
+            )
+          : _SavedView(
+              ride: ride,
+              bikeName: bike?.name,
+              points: points,
+              stops: stops,
+              durations: durations,
+            ),
+    );
+  }
+}
+
+/// 記録中の表示。グローブでも押せるよう、終えるボタンは大きくし、押したら確認を出す
+class _RecordingView extends StatelessWidget {
+  final RideLog ride;
+  final List<RidePoint> points;
+  final List<RideStop> stops;
+  final RideDurations durations;
+  final bool saving;
+  final VoidCallback onFinish;
+
+  const _RecordingView({
+    required this.ride,
+    required this.points,
+    required this.stops,
+    required this.durations,
+    required this.saving,
+    required this.onFinish,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final stopped = ride.status == RideStatus.stopped;
+    return Column(
+      children: [
+        Expanded(
+          child: RideRouteMap(points: points, stops: stops, follow: true),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: [
+              Chip(
+                avatar: Icon(stopped ? Icons.local_parking : Icons.two_wheeler),
+                label: Text(stopped ? '停車中' : '走行中'),
+                backgroundColor: stopped
+                    ? theme.colorScheme.surfaceContainerHighest
+                    : theme.colorScheme.primaryContainer,
+              ),
+              const Spacer(),
+              Text(formatRideDistance(ride.distanceMeters),
+                  style: theme.textTheme.headlineMedium),
+            ],
+          ),
+        ),
+        _DurationRow(durations: durations),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: SizedBox(
+              width: double.infinity,
+              height: 64,
+              child: FilledButton.icon(
+                onPressed: saving ? null : onFinish,
+                icon: const Icon(Icons.stop, size: 28),
+                label: Text('記録を終える',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(color: theme.colorScheme.onPrimary)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DurationRow extends StatelessWidget {
+  final RideDurations durations;
+
+  const _DurationRow({required this.durations});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(String label, Duration d) => Expanded(
+          child: Column(
+            children: [
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              Text(formatRideDuration(d),
+                  style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          item('合計', durations.total),
+          item('走行', durations.moving),
+          item('停車', durations.stopped),
+        ],
+      ),
+    );
+  }
+}
+
+/// 保存後の表示。経路・時間・区間の感想
+class _SavedView extends ConsumerWidget {
+  final RideLog ride;
+  final String? bikeName;
+  final List<RidePoint> points;
+  final List<RideStop> stops;
+  final RideDurations durations;
+
+  const _SavedView({
+    required this.ride,
+    required this.bikeName,
+    required this.points,
+    required this.stops,
+    required this.durations,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final comments = ref.watch(rideCommentsProvider(ride.id)).value ?? [];
+    final dateFormat = DateFormat('yyyy年M月d日 H:mm');
+    final timeFormat = DateFormat('H:mm');
+    final hasGap = points.any((p) => p.afterGap);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        SizedBox(
+          height: 320,
+          child: RideRouteMap(points: points, stops: stops),
+        ),
+        ListTile(
+          title: Text(dateFormat.format(ride.startedAt)),
+          subtitle: Text([
+            if (bikeName != null) bikeName!,
+            if (ride.endedAt != null) '${timeFormat.format(ride.endedAt!)} まで',
+          ].join('・')),
+          trailing: Text(formatRideDistance(ride.distanceMeters),
+              style: theme.textTheme.headlineSmall),
+        ),
+        _DurationRow(durations: durations),
+        if ((ride.addedKm ?? 0) > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('バイクの走行距離に ${ride.addedKm} km を足しました',
+                style: theme.textTheme.bodySmall),
+          ),
+        if (hasGap)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              '点線は記録が途切れた区間です。通った道が分からないため直線で結んで距離に足しており、実際より短めになります',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        const Divider(height: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('区間の感想', style: theme.textTheme.titleMedium),
+        ),
+        if (comments.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('経路の一部を選んで、感想を付けられます'),
+          ),
+        for (final c in comments)
+          ListTile(
+            leading: const Icon(Icons.comment),
+            title: Text(c.body),
+            subtitle: Text(
+                '${timeFormat.format(c.startAt)} 〜 ${timeFormat.format(c.endAt)}'),
+            onTap: () => context.push('/rides/${ride.id}/comments/${c.id}'),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            height: 56,
+            child: OutlinedButton.icon(
+              onPressed: points.length < 2
+                  ? null
+                  : () => context.push('/rides/${ride.id}/comments/new'),
+              icon: const Icon(Icons.add_comment),
+              label: const Text('区間に感想を付ける'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -29,7 +29,11 @@ moto_note/
 │   │   │   ├── reminder.dart         # 次回メンテナンス時期の計算
 │   │   │   └── reminder_scheduler.dart # 通知の予約・表示
 │   │   ├── onboarding/               # バイクが 0 件のときのバイク登録の入口
-│   │   ├── records/                  # 「記録」タブ（メンテナンスと給油の記録の一覧）
+│   │   ├── records/                  # 「記録」タブ（メンテナンス・給油の記録と移動ログの一覧）
+│   │   ├── ride_log/                 # 移動ログ
+│   │   │   ├── ride_tracker.dart     # 位置を取る iOS のネイティブコードとのやりとり
+│   │   │   ├── ride_recorder.dart    # 記録の開始・保存と、ネイティブ側にたまった位置の DB への移し替え
+│   │   │   └── ride_math.dart        # 距離と、合計・走行・停車の時間の計算
 │   │   ├── shell/                    # 下部メニューと ＋ ボタン（記録の種類の並び順を含む）
 │   │   ├── statistics/               # ふりかえり（旧称：集計）。期間ごとの金額・距離・燃費の計算を含む
 │   │   └── settings/
@@ -47,6 +51,10 @@ moto_note/
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
+- **移動ログ**：記録データと同じ SQLite に保存する。移動ログ本体（`ride_logs`）・位置（`ride_points`）・停車（`ride_stops`）・区間の感想（`ride_segment_comments`）の 4 つのテーブルに分ける。区間の感想を分けているのは、メンテナンス記録の感想と同じく、データを渡すときに感想だけを除けるようにするため
+  - 記録中の位置は、まず iOS のネイティブコード（`ios/Runner/RideTracker.swift`）がアプリ専用フォルダの `Library/Application Support/ride_events.jsonl` にためる。アプリはこれを取り出して DB に移し、取り出した分はファイルから消す。iOS が位置の変化でアプリを起動し直したとき、画面（Flutter）が立ち上がらないまま動くことがあるため、ネイティブだけで記録を続けられるようにしている
+  - 記録中かどうか・停車中かどうかなどのネイティブ側の状態は、アプリが終了されても残るよう `UserDefaults`（キーは `rideTracker.` で始まる）に置く
+  - 位置情報の「常に許可」を一度尋ねたかを `shared_preferences` のキー `rideAlwaysAsked` に保存する。iOS では「常に許可」を 1 回しか尋ねられないため、説明の画面も 1 回だけ出す
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
 
 ## テーブルを変更したとき
@@ -82,6 +90,7 @@ flutter test
 | `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク（メインのバイクを含む）、バイクが 0 件のときの登録の入口 |
 | `app_lock_test.dart` | アプリのロック：開いたときの本人確認、失敗時のやり直し、裏から戻ったときにロックし直す条件（本人確認は偽物に差し替え） |
 | `records_review_test.dart` | 「記録」タブの並び順と絞り込み、ふりかえりの期間・金額・走った距離・燃費の計算 |
+| `ride_log_test.dart` | 移動ログ：距離の合算、停車と走り出し、途切れた区間、保存時に走行距離へ足す・削除時に引く、区間の感想、起動時の再開（位置の取得側は偽物に差し替え）、「記録」タブ・ふりかえり・＋ ボタンへの反映、記録中に ＋ から始めたときの確認 |
 
 ウィジェットテストで drift の監視クエリを使う画面を扱うときは、`pumpAndSettle` を使わない。読み込み中の表示が残るとアニメーションが終わらず、テストがタイムアウトまで止まるため（`maintenance_screens_test.dart` の `_settle` を参照）。
 
@@ -151,7 +160,36 @@ git checkout ios/Runner.xcodeproj/project.pbxproj ios/Runner/Assets.xcassets/App
 rm ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-{50x50,57x57,72x72}@{1,2}x.png
 ```
 
+## iOS シミュレーターで移動ログを確かめる
+
+シミュレーターは実際には動かないので、位置を模擬する。
+
+```bash
+# 1 か所に置く（停車の確認）
+xcrun simctl location booted set 35.6812,139.7671
+# 2 点以上を結んだ道を、指定した速さ（m/秒）で動かす（走行の確認）
+xcrun simctl location booted start --speed=15 35.6812,139.7671 35.6900,139.7000 35.7000,139.6500
+```
+
+停車と判定するまでの時間（5 分）は、確かめるときだけ短くできる。xcodebuild でビルドするときは、`DART_DEFINES` に base64 にした値を渡す。
+
+```bash
+flutter run --dart-define=RIDE_STOP_SECONDS=30
+LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES DART_DEFINES=$(printf 'RIDE_STOP_SECONDS=30' | base64) build
+```
+
+アプリが終了されたあとの再開（「常に許可」のとき iOS がアプリを起動し直す）と、端末の再起動のあとの再開は、シミュレーターでは確かめられない。実機で確かめる。
+
 ## トラブルシューティング
+
+### iOS シミュレーターでのビルド
+
+`flutter run` や `flutter build ios --simulator` が「does not contain architectures」で失敗するときは、xcodebuild でビルドする。`pod install` は `LANG` を UTF-8 にしないと失敗することがある。
+
+```bash
+(cd ios && LANG=en_US.UTF-8 pod install)
+LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+```
 
 ### 依存関係の問題
 

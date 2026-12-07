@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../models/fuel_record.dart';
 import '../../models/maintenance_record.dart';
+import '../../models/ride_log.dart';
 import '../fuel/fuel_economy.dart';
 
 /// ふりかえりの期間の単位
@@ -74,12 +75,16 @@ class ReviewSummary {
   /// 給油した回数
   final int fuelCount;
 
+  /// 期間内に始めて保存した移動ログの数
+  final int rideCount;
+
   const ReviewSummary({
     required this.maintenanceCost,
     required this.fuelCost,
     required this.distanceKm,
     required this.kmPerLiter,
     required this.fuelCount,
+    this.rideCount = 0,
   });
 
   int get totalCost => maintenanceCost + fuelCost;
@@ -91,12 +96,15 @@ class ReviewSummary {
 ReviewSummary summarizeReview({
   required List<MaintenanceRecord> maintenance,
   required List<FuelRecord> fuel,
+  List<RideLog> rides = const [],
   required ReviewPeriod period,
   String? bikeId,
 }) {
   bool forBike(String id) => bikeId == null || id == bikeId;
   final bikeMaintenance = maintenance.where((r) => forBike(r.bikeId)).toList();
   final bikeFuel = fuel.where((r) => forBike(r.bikeId)).toList();
+  final bikeRides =
+      rides.where((r) => forBike(r.bikeId) && !r.isRecording).toList();
   final periodMaintenance =
       bikeMaintenance.where((r) => period.contains(r.date));
   final periodFuel = bikeFuel.where((r) => period.contains(r.date)).toList();
@@ -113,13 +121,15 @@ ReviewSummary summarizeReview({
   return ReviewSummary(
     maintenanceCost: periodMaintenance.fold(0, (sum, r) => sum + (r.cost ?? 0)),
     fuelCost: periodFuel.fold(0, (sum, r) => sum + (r.cost ?? 0)),
-    distanceKm: _distanceKm(bikeMaintenance, bikeFuel, period),
+    distanceKm: _distanceKm(bikeMaintenance, bikeFuel, bikeRides, period),
     kmPerLiter: averageKmPerLiter(intervals),
     fuelCount: periodFuel.length,
+    rideCount: bikeRides.where((r) => period.contains(r.startedAt)).length,
   );
 }
 
-/// 期間内に走った距離。バイクごとに、期間内の走行距離の最大値から、期間より前の
+/// 期間内に走った距離。走行距離は給油記録・走行距離を入れたメンテナンス記録・保存した移動ログから取る。
+/// バイクごとに、期間内の走行距離の最大値から、期間より前の
 /// 走行距離の最大値を引いて足し合わせる。期間より前に記録が無いバイクは、期間内の最小値から引く。
 ///
 /// 最後に入力した値ではなく最大値を使うのは、古い日付の記録を後から入力しても
@@ -127,6 +137,7 @@ ReviewSummary summarizeReview({
 int? _distanceKm(
   List<MaintenanceRecord> maintenance,
   List<FuelRecord> fuel,
+  List<RideLog> rides,
   ReviewPeriod period,
 ) {
   // バイクごとの走行距離の記録（日付と走行距離）
@@ -138,6 +149,12 @@ int? _distanceKm(
   }
   for (final r in maintenance) {
     if (r.mileage != null) add(r.bikeId, r.date, r.mileage!);
+  }
+  // 移動ログは保存した時点の走行距離を、保存した日時の値として使う
+  for (final r in rides) {
+    if (r.mileageAtEnd != null && r.endedAt != null) {
+      add(r.bikeId, r.endedAt!, r.mileageAtEnd!);
+    }
   }
 
   int? total;

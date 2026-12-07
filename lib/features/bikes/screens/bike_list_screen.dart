@@ -7,6 +7,7 @@ import '../../maintenance/providers/maintenance_provider.dart';
 import '../../maintenance/reminder.dart';
 import '../../maintenance/widgets/bike_maintenance_section.dart';
 import '../../maintenance/widgets/mileage_overdue_banner.dart';
+import '../../ride_log/widgets/ride_log_tile.dart';
 import '../providers/bike_provider.dart';
 import '../widgets/bike_card.dart';
 
@@ -54,10 +55,11 @@ class BikeListScreen extends ConsumerWidget {
     return ListView.builder(
       // 最後のカードが ＋ ボタンに隠れないよう、下に余白をとる
       padding: const EdgeInsets.only(top: 8, bottom: 96),
-      itemCount: bikes.length + 1,
+      itemCount: bikes.length + 2,
       itemBuilder: (context, index) {
-        if (index == 0) return const MileageOverdueBanner();
-        return _BikeListItem(bike: bikes[index - 1]);
+        if (index == 0) return const ActiveRideBanner();
+        if (index == 1) return const MileageOverdueBanner();
+        return _BikeListItem(bike: bikes[index - 2]);
       },
     );
   }

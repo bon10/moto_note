@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../ride_log/ride_actions.dart';
 import '../settings/providers/main_bike_provider.dart';
 import 'record_kind.dart';
 import 'record_usage.dart';
@@ -61,9 +62,7 @@ class _RecordMenuButtonState extends ConsumerState<RecordMenuButton> {
       case RecordKind.fuel:
         context.push('/fuel/new$query');
       case RecordKind.rideLog:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('移動ログは準備中です')),
-        );
+        openNewRide(context, ref, bikeId: bikeId);
     }
   }
 
@@ -109,9 +108,7 @@ class _RecordMenu extends StatelessWidget {
             children: [
               for (final kind in kinds.reversed) ...[
                 _MenuItem(
-                  label: kind == RecordKind.rideLog
-                      ? '${kind.label}（準備中）'
-                      : kind.label,
+                  label: kind.label,
                   icon: _icon(kind),
                   onTap: () => Navigator.of(context).pop(kind),
                 ),

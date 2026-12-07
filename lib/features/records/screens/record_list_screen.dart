@@ -6,10 +6,12 @@ import '../../fuel/providers/fuel_provider.dart';
 import '../../fuel/widgets/fuel_record_tile.dart';
 import '../../maintenance/providers/maintenance_provider.dart';
 import '../../maintenance/widgets/maintenance_record_tile.dart';
+import '../../ride_log/providers/ride_log_provider.dart';
+import '../../ride_log/widgets/ride_log_tile.dart';
 import '../record_entry.dart';
 import '../../shell/bike_filter.dart';
 
-/// 下部メニューの「記録」タブ。メンテナンスと給油の記録を日付の新しい順に 1 つの一覧に並べる。
+/// 下部メニューの「記録」タブ。メンテナンス・給油の記録と移動ログを日付の新しい順に 1 つの一覧に並べる。
 ///
 /// 記録の追加は外枠の ＋ ボタンに任せる
 class RecordListScreen extends ConsumerStatefulWidget {
@@ -27,6 +29,7 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
   Widget build(BuildContext context) {
     final maintenanceAsync = ref.watch(maintenanceRecordsProvider(null));
     final fuelAsync = ref.watch(allFuelRecordsProvider);
+    final rides = ref.watch(allRideLogsProvider).value ?? [];
     final categories = ref.watch(maintenanceCategoriesProvider).value ?? [];
     final bikes = ref.watch(bikeListProvider).value ?? [];
     final bikeNames = {for (final b in bikes) b.id: b.name};
@@ -46,6 +49,7 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
       final entries = mergeRecords(
         maintenance: maintenanceAsync.value!,
         fuel: fuelAsync.value!,
+        rides: rides,
         filter: _filter,
         bikeId: bikeId,
       );
@@ -63,6 +67,10 @@ class _RecordListScreenState extends ConsumerState<RecordListScreen> {
                     record: record,
                     bikeName: showBikeName ? bikeNames[record.bikeId] : null,
                     showKind: true,
+                  ),
+                RideLogEntry(:final ride) => RideLogTile(
+                    ride: ride,
+                    bikeName: showBikeName ? bikeNames[ride.bikeId] : null,
                   ),
               },
             );

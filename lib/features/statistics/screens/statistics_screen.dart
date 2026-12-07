@@ -4,6 +4,7 @@ import '../../bikes/providers/bike_provider.dart';
 import '../../fuel/fuel_format.dart';
 import '../../fuel/providers/fuel_provider.dart';
 import '../../maintenance/providers/maintenance_provider.dart';
+import '../../ride_log/providers/ride_log_provider.dart';
 import '../../shell/bike_filter.dart';
 import '../review_summary.dart';
 
@@ -24,6 +25,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   Widget build(BuildContext context) {
     final maintenanceAsync = ref.watch(maintenanceRecordsProvider(null));
     final fuelAsync = ref.watch(allFuelRecordsProvider);
+    final rides = ref.watch(allRideLogsProvider).value ?? [];
     final bikes = ref.watch(bikeListProvider).value ?? [];
     // 絞り込んでいたバイクが削除されたら、全バイクの表示に戻す
     final bikeId = bikes.any((b) => b.id == _bikeId) ? _bikeId : null;
@@ -40,6 +42,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
         summary: summarizeReview(
           maintenance: maintenanceAsync.value!,
           fuel: fuelAsync.value!,
+          rides: rides,
           period: _period,
           bikeId: bikeId,
         ),
@@ -135,6 +138,7 @@ class _SummaryView extends StatelessWidget {
                 label: '平均燃費',
                 value: kmPerLiter == null ? '—' : formatKmPerLiter(kmPerLiter)),
             _Metric(label: '給油', value: '${summary.fuelCount} 回'),
+            _Metric(label: '移動ログ', value: '${summary.rideCount} 回'),
           ],
         ),
         const SizedBox(height: 24),

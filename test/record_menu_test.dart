@@ -220,7 +220,7 @@ void main() {
       // ＋ を押すと記録の種類が開く。記録が無いので移動ログ・給油・メンテナンスの順
       await tester.tap(find.byTooltip('記録する'));
       await _settle(tester);
-      final labels = ['移動ログ（準備中）', '給油', 'メンテナンス'];
+      final labels = ['移動ログ', '給油', 'メンテナンス'];
       final ys = [for (final l in labels) tester.getCenter(find.text(l)).dy];
       // よく使う種類ほど ＋ の近く（下）に来る
       expect(ys[0], greaterThan(ys[1]));

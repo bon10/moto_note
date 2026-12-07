@@ -2662,6 +2662,1649 @@ class MileageOverduesCompanion extends UpdateCompanion<MileageOverdueRow> {
   }
 }
 
+class $RideLogsTable extends RideLogs
+    with TableInfo<$RideLogsTable, RideLogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RideLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<String> bikeId = GeneratedColumn<String>(
+      'bike_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES bikes (id) ON DELETE CASCADE'));
+  @override
+  late final GeneratedColumnWithTypeConverter<RideStatus, String> status =
+      GeneratedColumn<String>('status', aliasedName, false,
+              type: DriftSqlType.string, requiredDuringInsert: true)
+          .withConverter<RideStatus>($RideLogsTable.$converterstatus);
+  static const VerificationMeta _startedAtMeta =
+      const VerificationMeta('startedAt');
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+      'started_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _endedAtMeta =
+      const VerificationMeta('endedAt');
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+      'ended_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _distanceMetersMeta =
+      const VerificationMeta('distanceMeters');
+  @override
+  late final GeneratedColumn<double> distanceMeters = GeneratedColumn<double>(
+      'distance_meters', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _addedKmMeta =
+      const VerificationMeta('addedKm');
+  @override
+  late final GeneratedColumn<int> addedKm = GeneratedColumn<int>(
+      'added_km', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _mileageAtEndMeta =
+      const VerificationMeta('mileageAtEnd');
+  @override
+  late final GeneratedColumn<int> mileageAtEnd = GeneratedColumn<int>(
+      'mileage_at_end', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        bikeId,
+        status,
+        startedAt,
+        endedAt,
+        distanceMeters,
+        addedKm,
+        mileageAtEnd,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ride_logs';
+  @override
+  VerificationContext validateIntegrity(Insertable<RideLogRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bike_id')) {
+      context.handle(_bikeIdMeta,
+          bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta));
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(_startedAtMeta,
+          startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta));
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(_endedAtMeta,
+          endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta));
+    }
+    if (data.containsKey('distance_meters')) {
+      context.handle(
+          _distanceMetersMeta,
+          distanceMeters.isAcceptableOrUnknown(
+              data['distance_meters']!, _distanceMetersMeta));
+    }
+    if (data.containsKey('added_km')) {
+      context.handle(_addedKmMeta,
+          addedKm.isAcceptableOrUnknown(data['added_km']!, _addedKmMeta));
+    }
+    if (data.containsKey('mileage_at_end')) {
+      context.handle(
+          _mileageAtEndMeta,
+          mileageAtEnd.isAcceptableOrUnknown(
+              data['mileage_at_end']!, _mileageAtEndMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RideLogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RideLogRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      bikeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bike_id'])!,
+      status: $RideLogsTable.$converterstatus.fromSql(attachedDatabase
+          .typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!),
+      startedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}started_at'])!,
+      endedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}ended_at']),
+      distanceMeters: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}distance_meters'])!,
+      addedKm: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}added_km']),
+      mileageAtEnd: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}mileage_at_end']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $RideLogsTable createAlias(String alias) {
+    return $RideLogsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<RideStatus, String, String> $converterstatus =
+      const EnumNameConverter<RideStatus>(RideStatus.values);
+}
+
+class RideLogRow extends DataClass implements Insertable<RideLogRow> {
+  final String id;
+  final String bikeId;
+  final RideStatus status;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final double distanceMeters;
+
+  /// 保存したときにバイクの走行距離へ足した距離（km）。移動ログを消したときに引くために持つ
+  final int? addedKm;
+
+  /// 保存した時点のバイクの走行距離（km）
+  final int? mileageAtEnd;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const RideLogRow(
+      {required this.id,
+      required this.bikeId,
+      required this.status,
+      required this.startedAt,
+      this.endedAt,
+      required this.distanceMeters,
+      this.addedKm,
+      this.mileageAtEnd,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bike_id'] = Variable<String>(bikeId);
+    {
+      map['status'] =
+          Variable<String>($RideLogsTable.$converterstatus.toSql(status));
+    }
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    map['distance_meters'] = Variable<double>(distanceMeters);
+    if (!nullToAbsent || addedKm != null) {
+      map['added_km'] = Variable<int>(addedKm);
+    }
+    if (!nullToAbsent || mileageAtEnd != null) {
+      map['mileage_at_end'] = Variable<int>(mileageAtEnd);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RideLogsCompanion toCompanion(bool nullToAbsent) {
+    return RideLogsCompanion(
+      id: Value(id),
+      bikeId: Value(bikeId),
+      status: Value(status),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      distanceMeters: Value(distanceMeters),
+      addedKm: addedKm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(addedKm),
+      mileageAtEnd: mileageAtEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mileageAtEnd),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory RideLogRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RideLogRow(
+      id: serializer.fromJson<String>(json['id']),
+      bikeId: serializer.fromJson<String>(json['bikeId']),
+      status: $RideLogsTable.$converterstatus
+          .fromJson(serializer.fromJson<String>(json['status'])),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      distanceMeters: serializer.fromJson<double>(json['distanceMeters']),
+      addedKm: serializer.fromJson<int?>(json['addedKm']),
+      mileageAtEnd: serializer.fromJson<int?>(json['mileageAtEnd']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bikeId': serializer.toJson<String>(bikeId),
+      'status': serializer
+          .toJson<String>($RideLogsTable.$converterstatus.toJson(status)),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'distanceMeters': serializer.toJson<double>(distanceMeters),
+      'addedKm': serializer.toJson<int?>(addedKm),
+      'mileageAtEnd': serializer.toJson<int?>(mileageAtEnd),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  RideLogRow copyWith(
+          {String? id,
+          String? bikeId,
+          RideStatus? status,
+          DateTime? startedAt,
+          Value<DateTime?> endedAt = const Value.absent(),
+          double? distanceMeters,
+          Value<int?> addedKm = const Value.absent(),
+          Value<int?> mileageAtEnd = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      RideLogRow(
+        id: id ?? this.id,
+        bikeId: bikeId ?? this.bikeId,
+        status: status ?? this.status,
+        startedAt: startedAt ?? this.startedAt,
+        endedAt: endedAt.present ? endedAt.value : this.endedAt,
+        distanceMeters: distanceMeters ?? this.distanceMeters,
+        addedKm: addedKm.present ? addedKm.value : this.addedKm,
+        mileageAtEnd:
+            mileageAtEnd.present ? mileageAtEnd.value : this.mileageAtEnd,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  RideLogRow copyWithCompanion(RideLogsCompanion data) {
+    return RideLogRow(
+      id: data.id.present ? data.id.value : this.id,
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      status: data.status.present ? data.status.value : this.status,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      distanceMeters: data.distanceMeters.present
+          ? data.distanceMeters.value
+          : this.distanceMeters,
+      addedKm: data.addedKm.present ? data.addedKm.value : this.addedKm,
+      mileageAtEnd: data.mileageAtEnd.present
+          ? data.mileageAtEnd.value
+          : this.mileageAtEnd,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RideLogRow(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('status: $status, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('distanceMeters: $distanceMeters, ')
+          ..write('addedKm: $addedKm, ')
+          ..write('mileageAtEnd: $mileageAtEnd, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, bikeId, status, startedAt, endedAt,
+      distanceMeters, addedKm, mileageAtEnd, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RideLogRow &&
+          other.id == this.id &&
+          other.bikeId == this.bikeId &&
+          other.status == this.status &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.distanceMeters == this.distanceMeters &&
+          other.addedKm == this.addedKm &&
+          other.mileageAtEnd == this.mileageAtEnd &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
+  final Value<String> id;
+  final Value<String> bikeId;
+  final Value<RideStatus> status;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<double> distanceMeters;
+  final Value<int?> addedKm;
+  final Value<int?> mileageAtEnd;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const RideLogsCompanion({
+    this.id = const Value.absent(),
+    this.bikeId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.distanceMeters = const Value.absent(),
+    this.addedKm = const Value.absent(),
+    this.mileageAtEnd = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RideLogsCompanion.insert({
+    required String id,
+    required String bikeId,
+    required RideStatus status,
+    required DateTime startedAt,
+    this.endedAt = const Value.absent(),
+    this.distanceMeters = const Value.absent(),
+    this.addedKm = const Value.absent(),
+    this.mileageAtEnd = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        bikeId = Value(bikeId),
+        status = Value(status),
+        startedAt = Value(startedAt),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<RideLogRow> custom({
+    Expression<String>? id,
+    Expression<String>? bikeId,
+    Expression<String>? status,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<double>? distanceMeters,
+    Expression<int>? addedKm,
+    Expression<int>? mileageAtEnd,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bikeId != null) 'bike_id': bikeId,
+      if (status != null) 'status': status,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (distanceMeters != null) 'distance_meters': distanceMeters,
+      if (addedKm != null) 'added_km': addedKm,
+      if (mileageAtEnd != null) 'mileage_at_end': mileageAtEnd,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RideLogsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? bikeId,
+      Value<RideStatus>? status,
+      Value<DateTime>? startedAt,
+      Value<DateTime?>? endedAt,
+      Value<double>? distanceMeters,
+      Value<int?>? addedKm,
+      Value<int?>? mileageAtEnd,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return RideLogsCompanion(
+      id: id ?? this.id,
+      bikeId: bikeId ?? this.bikeId,
+      status: status ?? this.status,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      distanceMeters: distanceMeters ?? this.distanceMeters,
+      addedKm: addedKm ?? this.addedKm,
+      mileageAtEnd: mileageAtEnd ?? this.mileageAtEnd,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bikeId.present) {
+      map['bike_id'] = Variable<String>(bikeId.value);
+    }
+    if (status.present) {
+      map['status'] =
+          Variable<String>($RideLogsTable.$converterstatus.toSql(status.value));
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (distanceMeters.present) {
+      map['distance_meters'] = Variable<double>(distanceMeters.value);
+    }
+    if (addedKm.present) {
+      map['added_km'] = Variable<int>(addedKm.value);
+    }
+    if (mileageAtEnd.present) {
+      map['mileage_at_end'] = Variable<int>(mileageAtEnd.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RideLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('status: $status, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('distanceMeters: $distanceMeters, ')
+          ..write('addedKm: $addedKm, ')
+          ..write('mileageAtEnd: $mileageAtEnd, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RidePointsTable extends RidePoints
+    with TableInfo<$RidePointsTable, RidePointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RidePointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _rideLogIdMeta =
+      const VerificationMeta('rideLogId');
+  @override
+  late final GeneratedColumn<String> rideLogId = GeneratedColumn<String>(
+      'ride_log_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES ride_logs (id) ON DELETE CASCADE'));
+  static const VerificationMeta _recordedAtMeta =
+      const VerificationMeta('recordedAt');
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+      'recorded_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _latitudeMeta =
+      const VerificationMeta('latitude');
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+      'latitude', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _longitudeMeta =
+      const VerificationMeta('longitude');
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+      'longitude', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _accuracyMeta =
+      const VerificationMeta('accuracy');
+  @override
+  late final GeneratedColumn<double> accuracy = GeneratedColumn<double>(
+      'accuracy', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _afterGapMeta =
+      const VerificationMeta('afterGap');
+  @override
+  late final GeneratedColumn<bool> afterGap = GeneratedColumn<bool>(
+      'after_gap', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("after_gap" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, rideLogId, recordedAt, latitude, longitude, accuracy, afterGap];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ride_points';
+  @override
+  VerificationContext validateIntegrity(Insertable<RidePointRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('ride_log_id')) {
+      context.handle(
+          _rideLogIdMeta,
+          rideLogId.isAcceptableOrUnknown(
+              data['ride_log_id']!, _rideLogIdMeta));
+    } else if (isInserting) {
+      context.missing(_rideLogIdMeta);
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+          _recordedAtMeta,
+          recordedAt.isAcceptableOrUnknown(
+              data['recorded_at']!, _recordedAtMeta));
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(_latitudeMeta,
+          latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta));
+    } else if (isInserting) {
+      context.missing(_latitudeMeta);
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(_longitudeMeta,
+          longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta));
+    } else if (isInserting) {
+      context.missing(_longitudeMeta);
+    }
+    if (data.containsKey('accuracy')) {
+      context.handle(_accuracyMeta,
+          accuracy.isAcceptableOrUnknown(data['accuracy']!, _accuracyMeta));
+    } else if (isInserting) {
+      context.missing(_accuracyMeta);
+    }
+    if (data.containsKey('after_gap')) {
+      context.handle(_afterGapMeta,
+          afterGap.isAcceptableOrUnknown(data['after_gap']!, _afterGapMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RidePointRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RidePointRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      rideLogId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ride_log_id'])!,
+      recordedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}recorded_at'])!,
+      latitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}latitude'])!,
+      longitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}longitude'])!,
+      accuracy: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}accuracy'])!,
+      afterGap: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}after_gap'])!,
+    );
+  }
+
+  @override
+  $RidePointsTable createAlias(String alias) {
+    return $RidePointsTable(attachedDatabase, alias);
+  }
+}
+
+class RidePointRow extends DataClass implements Insertable<RidePointRow> {
+  final int id;
+  final String rideLogId;
+  final DateTime recordedAt;
+  final double latitude;
+  final double longitude;
+  final double accuracy;
+
+  /// 記録が途切れたあとの最初の点か。直前の点からは直線で結んで距離に足す
+  final bool afterGap;
+  const RidePointRow(
+      {required this.id,
+      required this.rideLogId,
+      required this.recordedAt,
+      required this.latitude,
+      required this.longitude,
+      required this.accuracy,
+      required this.afterGap});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['ride_log_id'] = Variable<String>(rideLogId);
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    map['latitude'] = Variable<double>(latitude);
+    map['longitude'] = Variable<double>(longitude);
+    map['accuracy'] = Variable<double>(accuracy);
+    map['after_gap'] = Variable<bool>(afterGap);
+    return map;
+  }
+
+  RidePointsCompanion toCompanion(bool nullToAbsent) {
+    return RidePointsCompanion(
+      id: Value(id),
+      rideLogId: Value(rideLogId),
+      recordedAt: Value(recordedAt),
+      latitude: Value(latitude),
+      longitude: Value(longitude),
+      accuracy: Value(accuracy),
+      afterGap: Value(afterGap),
+    );
+  }
+
+  factory RidePointRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RidePointRow(
+      id: serializer.fromJson<int>(json['id']),
+      rideLogId: serializer.fromJson<String>(json['rideLogId']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+      latitude: serializer.fromJson<double>(json['latitude']),
+      longitude: serializer.fromJson<double>(json['longitude']),
+      accuracy: serializer.fromJson<double>(json['accuracy']),
+      afterGap: serializer.fromJson<bool>(json['afterGap']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'rideLogId': serializer.toJson<String>(rideLogId),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+      'latitude': serializer.toJson<double>(latitude),
+      'longitude': serializer.toJson<double>(longitude),
+      'accuracy': serializer.toJson<double>(accuracy),
+      'afterGap': serializer.toJson<bool>(afterGap),
+    };
+  }
+
+  RidePointRow copyWith(
+          {int? id,
+          String? rideLogId,
+          DateTime? recordedAt,
+          double? latitude,
+          double? longitude,
+          double? accuracy,
+          bool? afterGap}) =>
+      RidePointRow(
+        id: id ?? this.id,
+        rideLogId: rideLogId ?? this.rideLogId,
+        recordedAt: recordedAt ?? this.recordedAt,
+        latitude: latitude ?? this.latitude,
+        longitude: longitude ?? this.longitude,
+        accuracy: accuracy ?? this.accuracy,
+        afterGap: afterGap ?? this.afterGap,
+      );
+  RidePointRow copyWithCompanion(RidePointsCompanion data) {
+    return RidePointRow(
+      id: data.id.present ? data.id.value : this.id,
+      rideLogId: data.rideLogId.present ? data.rideLogId.value : this.rideLogId,
+      recordedAt:
+          data.recordedAt.present ? data.recordedAt.value : this.recordedAt,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      accuracy: data.accuracy.present ? data.accuracy.value : this.accuracy,
+      afterGap: data.afterGap.present ? data.afterGap.value : this.afterGap,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RidePointRow(')
+          ..write('id: $id, ')
+          ..write('rideLogId: $rideLogId, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('accuracy: $accuracy, ')
+          ..write('afterGap: $afterGap')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id, rideLogId, recordedAt, latitude, longitude, accuracy, afterGap);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RidePointRow &&
+          other.id == this.id &&
+          other.rideLogId == this.rideLogId &&
+          other.recordedAt == this.recordedAt &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.accuracy == this.accuracy &&
+          other.afterGap == this.afterGap);
+}
+
+class RidePointsCompanion extends UpdateCompanion<RidePointRow> {
+  final Value<int> id;
+  final Value<String> rideLogId;
+  final Value<DateTime> recordedAt;
+  final Value<double> latitude;
+  final Value<double> longitude;
+  final Value<double> accuracy;
+  final Value<bool> afterGap;
+  const RidePointsCompanion({
+    this.id = const Value.absent(),
+    this.rideLogId = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.accuracy = const Value.absent(),
+    this.afterGap = const Value.absent(),
+  });
+  RidePointsCompanion.insert({
+    this.id = const Value.absent(),
+    required String rideLogId,
+    required DateTime recordedAt,
+    required double latitude,
+    required double longitude,
+    required double accuracy,
+    this.afterGap = const Value.absent(),
+  })  : rideLogId = Value(rideLogId),
+        recordedAt = Value(recordedAt),
+        latitude = Value(latitude),
+        longitude = Value(longitude),
+        accuracy = Value(accuracy);
+  static Insertable<RidePointRow> custom({
+    Expression<int>? id,
+    Expression<String>? rideLogId,
+    Expression<DateTime>? recordedAt,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<double>? accuracy,
+    Expression<bool>? afterGap,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (rideLogId != null) 'ride_log_id': rideLogId,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (accuracy != null) 'accuracy': accuracy,
+      if (afterGap != null) 'after_gap': afterGap,
+    });
+  }
+
+  RidePointsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? rideLogId,
+      Value<DateTime>? recordedAt,
+      Value<double>? latitude,
+      Value<double>? longitude,
+      Value<double>? accuracy,
+      Value<bool>? afterGap}) {
+    return RidePointsCompanion(
+      id: id ?? this.id,
+      rideLogId: rideLogId ?? this.rideLogId,
+      recordedAt: recordedAt ?? this.recordedAt,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      accuracy: accuracy ?? this.accuracy,
+      afterGap: afterGap ?? this.afterGap,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (rideLogId.present) {
+      map['ride_log_id'] = Variable<String>(rideLogId.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (accuracy.present) {
+      map['accuracy'] = Variable<double>(accuracy.value);
+    }
+    if (afterGap.present) {
+      map['after_gap'] = Variable<bool>(afterGap.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RidePointsCompanion(')
+          ..write('id: $id, ')
+          ..write('rideLogId: $rideLogId, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('accuracy: $accuracy, ')
+          ..write('afterGap: $afterGap')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RideStopsTable extends RideStops
+    with TableInfo<$RideStopsTable, RideStopRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RideStopsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _rideLogIdMeta =
+      const VerificationMeta('rideLogId');
+  @override
+  late final GeneratedColumn<String> rideLogId = GeneratedColumn<String>(
+      'ride_log_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES ride_logs (id) ON DELETE CASCADE'));
+  static const VerificationMeta _startedAtMeta =
+      const VerificationMeta('startedAt');
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+      'started_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _endedAtMeta =
+      const VerificationMeta('endedAt');
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+      'ended_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _latitudeMeta =
+      const VerificationMeta('latitude');
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+      'latitude', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _longitudeMeta =
+      const VerificationMeta('longitude');
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+      'longitude', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, rideLogId, startedAt, endedAt, latitude, longitude];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ride_stops';
+  @override
+  VerificationContext validateIntegrity(Insertable<RideStopRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('ride_log_id')) {
+      context.handle(
+          _rideLogIdMeta,
+          rideLogId.isAcceptableOrUnknown(
+              data['ride_log_id']!, _rideLogIdMeta));
+    } else if (isInserting) {
+      context.missing(_rideLogIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(_startedAtMeta,
+          startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta));
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(_endedAtMeta,
+          endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta));
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(_latitudeMeta,
+          latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta));
+    } else if (isInserting) {
+      context.missing(_latitudeMeta);
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(_longitudeMeta,
+          longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta));
+    } else if (isInserting) {
+      context.missing(_longitudeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RideStopRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RideStopRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      rideLogId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ride_log_id'])!,
+      startedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}started_at'])!,
+      endedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}ended_at']),
+      latitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}latitude'])!,
+      longitude: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}longitude'])!,
+    );
+  }
+
+  @override
+  $RideStopsTable createAlias(String alias) {
+    return $RideStopsTable(attachedDatabase, alias);
+  }
+}
+
+class RideStopRow extends DataClass implements Insertable<RideStopRow> {
+  final int id;
+  final String rideLogId;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final double latitude;
+  final double longitude;
+  const RideStopRow(
+      {required this.id,
+      required this.rideLogId,
+      required this.startedAt,
+      this.endedAt,
+      required this.latitude,
+      required this.longitude});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['ride_log_id'] = Variable<String>(rideLogId);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    map['latitude'] = Variable<double>(latitude);
+    map['longitude'] = Variable<double>(longitude);
+    return map;
+  }
+
+  RideStopsCompanion toCompanion(bool nullToAbsent) {
+    return RideStopsCompanion(
+      id: Value(id),
+      rideLogId: Value(rideLogId),
+      startedAt: Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      latitude: Value(latitude),
+      longitude: Value(longitude),
+    );
+  }
+
+  factory RideStopRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RideStopRow(
+      id: serializer.fromJson<int>(json['id']),
+      rideLogId: serializer.fromJson<String>(json['rideLogId']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      latitude: serializer.fromJson<double>(json['latitude']),
+      longitude: serializer.fromJson<double>(json['longitude']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'rideLogId': serializer.toJson<String>(rideLogId),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'latitude': serializer.toJson<double>(latitude),
+      'longitude': serializer.toJson<double>(longitude),
+    };
+  }
+
+  RideStopRow copyWith(
+          {int? id,
+          String? rideLogId,
+          DateTime? startedAt,
+          Value<DateTime?> endedAt = const Value.absent(),
+          double? latitude,
+          double? longitude}) =>
+      RideStopRow(
+        id: id ?? this.id,
+        rideLogId: rideLogId ?? this.rideLogId,
+        startedAt: startedAt ?? this.startedAt,
+        endedAt: endedAt.present ? endedAt.value : this.endedAt,
+        latitude: latitude ?? this.latitude,
+        longitude: longitude ?? this.longitude,
+      );
+  RideStopRow copyWithCompanion(RideStopsCompanion data) {
+    return RideStopRow(
+      id: data.id.present ? data.id.value : this.id,
+      rideLogId: data.rideLogId.present ? data.rideLogId.value : this.rideLogId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RideStopRow(')
+          ..write('id: $id, ')
+          ..write('rideLogId: $rideLogId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, rideLogId, startedAt, endedAt, latitude, longitude);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RideStopRow &&
+          other.id == this.id &&
+          other.rideLogId == this.rideLogId &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude);
+}
+
+class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
+  final Value<int> id;
+  final Value<String> rideLogId;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<double> latitude;
+  final Value<double> longitude;
+  const RideStopsCompanion({
+    this.id = const Value.absent(),
+    this.rideLogId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+  });
+  RideStopsCompanion.insert({
+    this.id = const Value.absent(),
+    required String rideLogId,
+    required DateTime startedAt,
+    this.endedAt = const Value.absent(),
+    required double latitude,
+    required double longitude,
+  })  : rideLogId = Value(rideLogId),
+        startedAt = Value(startedAt),
+        latitude = Value(latitude),
+        longitude = Value(longitude);
+  static Insertable<RideStopRow> custom({
+    Expression<int>? id,
+    Expression<String>? rideLogId,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (rideLogId != null) 'ride_log_id': rideLogId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+    });
+  }
+
+  RideStopsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? rideLogId,
+      Value<DateTime>? startedAt,
+      Value<DateTime?>? endedAt,
+      Value<double>? latitude,
+      Value<double>? longitude}) {
+    return RideStopsCompanion(
+      id: id ?? this.id,
+      rideLogId: rideLogId ?? this.rideLogId,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (rideLogId.present) {
+      map['ride_log_id'] = Variable<String>(rideLogId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RideStopsCompanion(')
+          ..write('id: $id, ')
+          ..write('rideLogId: $rideLogId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RideSegmentCommentsTable extends RideSegmentComments
+    with TableInfo<$RideSegmentCommentsTable, RideSegmentCommentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RideSegmentCommentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _rideLogIdMeta =
+      const VerificationMeta('rideLogId');
+  @override
+  late final GeneratedColumn<String> rideLogId = GeneratedColumn<String>(
+      'ride_log_id', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES ride_logs (id) ON DELETE CASCADE'));
+  static const VerificationMeta _startAtMeta =
+      const VerificationMeta('startAt');
+  @override
+  late final GeneratedColumn<DateTime> startAt = GeneratedColumn<DateTime>(
+      'start_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _endAtMeta = const VerificationMeta('endAt');
+  @override
+  late final GeneratedColumn<DateTime> endAt = GeneratedColumn<DateTime>(
+      'end_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+      'body', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, rideLogId, startAt, endAt, body, createdAt, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ride_segment_comments';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<RideSegmentCommentRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('ride_log_id')) {
+      context.handle(
+          _rideLogIdMeta,
+          rideLogId.isAcceptableOrUnknown(
+              data['ride_log_id']!, _rideLogIdMeta));
+    } else if (isInserting) {
+      context.missing(_rideLogIdMeta);
+    }
+    if (data.containsKey('start_at')) {
+      context.handle(_startAtMeta,
+          startAt.isAcceptableOrUnknown(data['start_at']!, _startAtMeta));
+    } else if (isInserting) {
+      context.missing(_startAtMeta);
+    }
+    if (data.containsKey('end_at')) {
+      context.handle(
+          _endAtMeta, endAt.isAcceptableOrUnknown(data['end_at']!, _endAtMeta));
+    } else if (isInserting) {
+      context.missing(_endAtMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+          _bodyMeta, body.isAcceptableOrUnknown(data['body']!, _bodyMeta));
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RideSegmentCommentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RideSegmentCommentRow(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      rideLogId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}ride_log_id'])!,
+      startAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}start_at'])!,
+      endAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}end_at'])!,
+      body: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}body'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $RideSegmentCommentsTable createAlias(String alias) {
+    return $RideSegmentCommentsTable(attachedDatabase, alias);
+  }
+}
+
+class RideSegmentCommentRow extends DataClass
+    implements Insertable<RideSegmentCommentRow> {
+  final String id;
+  final String rideLogId;
+  final DateTime startAt;
+  final DateTime endAt;
+  final String body;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const RideSegmentCommentRow(
+      {required this.id,
+      required this.rideLogId,
+      required this.startAt,
+      required this.endAt,
+      required this.body,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['ride_log_id'] = Variable<String>(rideLogId);
+    map['start_at'] = Variable<DateTime>(startAt);
+    map['end_at'] = Variable<DateTime>(endAt);
+    map['body'] = Variable<String>(body);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RideSegmentCommentsCompanion toCompanion(bool nullToAbsent) {
+    return RideSegmentCommentsCompanion(
+      id: Value(id),
+      rideLogId: Value(rideLogId),
+      startAt: Value(startAt),
+      endAt: Value(endAt),
+      body: Value(body),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory RideSegmentCommentRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RideSegmentCommentRow(
+      id: serializer.fromJson<String>(json['id']),
+      rideLogId: serializer.fromJson<String>(json['rideLogId']),
+      startAt: serializer.fromJson<DateTime>(json['startAt']),
+      endAt: serializer.fromJson<DateTime>(json['endAt']),
+      body: serializer.fromJson<String>(json['body']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'rideLogId': serializer.toJson<String>(rideLogId),
+      'startAt': serializer.toJson<DateTime>(startAt),
+      'endAt': serializer.toJson<DateTime>(endAt),
+      'body': serializer.toJson<String>(body),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  RideSegmentCommentRow copyWith(
+          {String? id,
+          String? rideLogId,
+          DateTime? startAt,
+          DateTime? endAt,
+          String? body,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      RideSegmentCommentRow(
+        id: id ?? this.id,
+        rideLogId: rideLogId ?? this.rideLogId,
+        startAt: startAt ?? this.startAt,
+        endAt: endAt ?? this.endAt,
+        body: body ?? this.body,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  RideSegmentCommentRow copyWithCompanion(RideSegmentCommentsCompanion data) {
+    return RideSegmentCommentRow(
+      id: data.id.present ? data.id.value : this.id,
+      rideLogId: data.rideLogId.present ? data.rideLogId.value : this.rideLogId,
+      startAt: data.startAt.present ? data.startAt.value : this.startAt,
+      endAt: data.endAt.present ? data.endAt.value : this.endAt,
+      body: data.body.present ? data.body.value : this.body,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RideSegmentCommentRow(')
+          ..write('id: $id, ')
+          ..write('rideLogId: $rideLogId, ')
+          ..write('startAt: $startAt, ')
+          ..write('endAt: $endAt, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, rideLogId, startAt, endAt, body, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RideSegmentCommentRow &&
+          other.id == this.id &&
+          other.rideLogId == this.rideLogId &&
+          other.startAt == this.startAt &&
+          other.endAt == this.endAt &&
+          other.body == this.body &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RideSegmentCommentsCompanion
+    extends UpdateCompanion<RideSegmentCommentRow> {
+  final Value<String> id;
+  final Value<String> rideLogId;
+  final Value<DateTime> startAt;
+  final Value<DateTime> endAt;
+  final Value<String> body;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const RideSegmentCommentsCompanion({
+    this.id = const Value.absent(),
+    this.rideLogId = const Value.absent(),
+    this.startAt = const Value.absent(),
+    this.endAt = const Value.absent(),
+    this.body = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RideSegmentCommentsCompanion.insert({
+    required String id,
+    required String rideLogId,
+    required DateTime startAt,
+    required DateTime endAt,
+    required String body,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        rideLogId = Value(rideLogId),
+        startAt = Value(startAt),
+        endAt = Value(endAt),
+        body = Value(body),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<RideSegmentCommentRow> custom({
+    Expression<String>? id,
+    Expression<String>? rideLogId,
+    Expression<DateTime>? startAt,
+    Expression<DateTime>? endAt,
+    Expression<String>? body,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (rideLogId != null) 'ride_log_id': rideLogId,
+      if (startAt != null) 'start_at': startAt,
+      if (endAt != null) 'end_at': endAt,
+      if (body != null) 'body': body,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RideSegmentCommentsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? rideLogId,
+      Value<DateTime>? startAt,
+      Value<DateTime>? endAt,
+      Value<String>? body,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return RideSegmentCommentsCompanion(
+      id: id ?? this.id,
+      rideLogId: rideLogId ?? this.rideLogId,
+      startAt: startAt ?? this.startAt,
+      endAt: endAt ?? this.endAt,
+      body: body ?? this.body,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (rideLogId.present) {
+      map['ride_log_id'] = Variable<String>(rideLogId.value);
+    }
+    if (startAt.present) {
+      map['start_at'] = Variable<DateTime>(startAt.value);
+    }
+    if (endAt.present) {
+      map['end_at'] = Variable<DateTime>(endAt.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RideSegmentCommentsCompanion(')
+          ..write('id: $id, ')
+          ..write('rideLogId: $rideLogId, ')
+          ..write('startAt: $startAt, ')
+          ..write('endAt: $endAt, ')
+          ..write('body: $body, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2675,6 +4318,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FuelRecordsTable fuelRecords = $FuelRecordsTable(this);
   late final $MileageOverduesTable mileageOverdues =
       $MileageOverduesTable(this);
+  late final $RideLogsTable rideLogs = $RideLogsTable(this);
+  late final $RidePointsTable ridePoints = $RidePointsTable(this);
+  late final $RideStopsTable rideStops = $RideStopsTable(this);
+  late final $RideSegmentCommentsTable rideSegmentComments =
+      $RideSegmentCommentsTable(this);
+  late final Index ridePointsRideLogId = Index('ride_points_ride_log_id',
+      'CREATE INDEX ride_points_ride_log_id ON ride_points (ride_log_id)');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2685,7 +4335,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         maintenanceRecords,
         maintenanceComments,
         fuelRecords,
-        mileageOverdues
+        mileageOverdues,
+        rideLogs,
+        ridePoints,
+        rideStops,
+        rideSegmentComments,
+        ridePointsRideLogId
       ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
@@ -2723,6 +4378,34 @@ abstract class _$AppDatabase extends GeneratedDatabase {
                 limitUpdateKind: UpdateKind.delete),
             result: [
               TableUpdate('mileage_overdues', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('bikes',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('ride_logs', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('ride_logs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('ride_points', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('ride_logs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('ride_stops', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('ride_logs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('ride_segment_comments', kind: UpdateKind.delete),
             ],
           ),
         ],
@@ -2813,6 +4496,20 @@ final class $$BikesTableReferences
 
     final cache =
         $_typedResult.readTableOrNull(_mileageOverduesRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$RideLogsTable, List<RideLogRow>>
+      _rideLogsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.rideLogs,
+              aliasName: 'bikes__id__ride_logs__bike_id');
+
+  $$RideLogsTableProcessedTableManager get rideLogsRefs {
+    final manager = $$RideLogsTableTableManager($_db, $_db.rideLogs)
+        .filter((f) => f.bikeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_rideLogsRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -2927,6 +4624,27 @@ class $$BikesTableFilterComposer extends Composer<_$AppDatabase, $BikesTable> {
             $$MileageOverduesTableFilterComposer(
               $db: $db,
               $table: $db.mileageOverdues,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> rideLogsRefs(
+      Expression<bool> Function($$RideLogsTableFilterComposer f) f) {
+    final $$RideLogsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.bikeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableFilterComposer(
+              $db: $db,
+              $table: $db.rideLogs,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -3115,6 +4833,27 @@ class $$BikesTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> rideLogsRefs<T extends Object>(
+      Expression<T> Function($$RideLogsTableAnnotationComposer a) f) {
+    final $$RideLogsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.bikeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$BikesTableTableManager extends RootTableManager<
@@ -3131,7 +4870,8 @@ class $$BikesTableTableManager extends RootTableManager<
     PrefetchHooks Function(
         {bool maintenanceRecordsRefs,
         bool fuelRecordsRefs,
-        bool mileageOverduesRefs})> {
+        bool mileageOverduesRefs,
+        bool rideLogsRefs})> {
   $$BikesTableTableManager(_$AppDatabase db, $BikesTable table)
       : super(TableManagerState(
           db: db,
@@ -3221,13 +4961,15 @@ class $$BikesTableTableManager extends RootTableManager<
           prefetchHooksCallback: (
               {maintenanceRecordsRefs = false,
               fuelRecordsRefs = false,
-              mileageOverduesRefs = false}) {
+              mileageOverduesRefs = false,
+              rideLogsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (maintenanceRecordsRefs) db.maintenanceRecords,
                 if (fuelRecordsRefs) db.fuelRecords,
-                if (mileageOverduesRefs) db.mileageOverdues
+                if (mileageOverduesRefs) db.mileageOverdues,
+                if (rideLogsRefs) db.rideLogs
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -3270,6 +5012,17 @@ class $$BikesTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.bikeId == item.id),
+                        typedResults: items),
+                  if (rideLogsRefs)
+                    await $_getPrefetchedData<BikeRow, $BikesTable, RideLogRow>(
+                        currentTable: table,
+                        referencedTable:
+                            $$BikesTableReferences._rideLogsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$BikesTableReferences(db, table, p0).rideLogsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.bikeId == item.id),
                         typedResults: items)
                 ];
               },
@@ -3292,7 +5045,8 @@ typedef $$BikesTableProcessedTableManager = ProcessedTableManager<
     PrefetchHooks Function(
         {bool maintenanceRecordsRefs,
         bool fuelRecordsRefs,
-        bool mileageOverduesRefs})>;
+        bool mileageOverduesRefs,
+        bool rideLogsRefs})>;
 typedef $$MaintenanceCategoriesTableCreateCompanionBuilder
     = MaintenanceCategoriesCompanion Function({
   required String id,
@@ -5118,6 +6872,1469 @@ typedef $$MileageOverduesTableProcessedTableManager = ProcessedTableManager<
     (MileageOverdueRow, $$MileageOverduesTableReferences),
     MileageOverdueRow,
     PrefetchHooks Function({bool bikeId, bool categoryId})>;
+typedef $$RideLogsTableCreateCompanionBuilder = RideLogsCompanion Function({
+  required String id,
+  required String bikeId,
+  required RideStatus status,
+  required DateTime startedAt,
+  Value<DateTime?> endedAt,
+  Value<double> distanceMeters,
+  Value<int?> addedKm,
+  Value<int?> mileageAtEnd,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$RideLogsTableUpdateCompanionBuilder = RideLogsCompanion Function({
+  Value<String> id,
+  Value<String> bikeId,
+  Value<RideStatus> status,
+  Value<DateTime> startedAt,
+  Value<DateTime?> endedAt,
+  Value<double> distanceMeters,
+  Value<int?> addedKm,
+  Value<int?> mileageAtEnd,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$RideLogsTableReferences
+    extends BaseReferences<_$AppDatabase, $RideLogsTable, RideLogRow> {
+  $$RideLogsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BikesTable _bikeIdTable(_$AppDatabase db) =>
+      db.bikes.createAlias('ride_logs__bike_id__bikes__id');
+
+  $$BikesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<String>('bike_id')!;
+
+    final manager = $$BikesTableTableManager($_db, $_db.bikes)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static MultiTypedResultKey<$RidePointsTable, List<RidePointRow>>
+      _ridePointsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.ridePoints,
+              aliasName: 'ride_logs__id__ride_points__ride_log_id');
+
+  $$RidePointsTableProcessedTableManager get ridePointsRefs {
+    final manager = $$RidePointsTableTableManager($_db, $_db.ridePoints)
+        .filter((f) => f.rideLogId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_ridePointsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$RideStopsTable, List<RideStopRow>>
+      _rideStopsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.rideStops,
+              aliasName: 'ride_logs__id__ride_stops__ride_log_id');
+
+  $$RideStopsTableProcessedTableManager get rideStopsRefs {
+    final manager = $$RideStopsTableTableManager($_db, $_db.rideStops)
+        .filter((f) => f.rideLogId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_rideStopsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$RideSegmentCommentsTable,
+      List<RideSegmentCommentRow>> _rideSegmentCommentsRefsTable(
+          _$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(db.rideSegmentComments,
+          aliasName: 'ride_logs__id__ride_segment_comments__ride_log_id');
+
+  $$RideSegmentCommentsTableProcessedTableManager get rideSegmentCommentsRefs {
+    final manager = $$RideSegmentCommentsTableTableManager(
+            $_db, $_db.rideSegmentComments)
+        .filter((f) => f.rideLogId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_rideSegmentCommentsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$RideLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $RideLogsTable> {
+  $$RideLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<RideStatus, RideStatus, String> get status =>
+      $composableBuilder(
+          column: $table.status,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+      column: $table.startedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+      column: $table.endedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get distanceMeters => $composableBuilder(
+      column: $table.distanceMeters,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get addedKm => $composableBuilder(
+      column: $table.addedKm, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get mileageAtEnd => $composableBuilder(
+      column: $table.mileageAtEnd, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$BikesTableFilterComposer get bikeId {
+    final $$BikesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableFilterComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  Expression<bool> ridePointsRefs(
+      Expression<bool> Function($$RidePointsTableFilterComposer f) f) {
+    final $$RidePointsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.ridePoints,
+        getReferencedColumn: (t) => t.rideLogId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RidePointsTableFilterComposer(
+              $db: $db,
+              $table: $db.ridePoints,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> rideStopsRefs(
+      Expression<bool> Function($$RideStopsTableFilterComposer f) f) {
+    final $$RideStopsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.rideStops,
+        getReferencedColumn: (t) => t.rideLogId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideStopsTableFilterComposer(
+              $db: $db,
+              $table: $db.rideStops,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> rideSegmentCommentsRefs(
+      Expression<bool> Function($$RideSegmentCommentsTableFilterComposer f) f) {
+    final $$RideSegmentCommentsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.rideSegmentComments,
+        getReferencedColumn: (t) => t.rideLogId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideSegmentCommentsTableFilterComposer(
+              $db: $db,
+              $table: $db.rideSegmentComments,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$RideLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RideLogsTable> {
+  $$RideLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+      column: $table.startedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+      column: $table.endedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get distanceMeters => $composableBuilder(
+      column: $table.distanceMeters,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get addedKm => $composableBuilder(
+      column: $table.addedKm, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get mileageAtEnd => $composableBuilder(
+      column: $table.mileageAtEnd,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$BikesTableOrderingComposer get bikeId {
+    final $$BikesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableOrderingComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RideLogsTable> {
+  $$RideLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<RideStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get distanceMeters => $composableBuilder(
+      column: $table.distanceMeters, builder: (column) => column);
+
+  GeneratedColumn<int> get addedKm =>
+      $composableBuilder(column: $table.addedKm, builder: (column) => column);
+
+  GeneratedColumn<int> get mileageAtEnd => $composableBuilder(
+      column: $table.mileageAtEnd, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$BikesTableAnnotationComposer get bikeId {
+    final $$BikesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.bikeId,
+        referencedTable: $db.bikes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$BikesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.bikes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  Expression<T> ridePointsRefs<T extends Object>(
+      Expression<T> Function($$RidePointsTableAnnotationComposer a) f) {
+    final $$RidePointsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.ridePoints,
+        getReferencedColumn: (t) => t.rideLogId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RidePointsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.ridePoints,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<T> rideStopsRefs<T extends Object>(
+      Expression<T> Function($$RideStopsTableAnnotationComposer a) f) {
+    final $$RideStopsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.rideStops,
+        getReferencedColumn: (t) => t.rideLogId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideStopsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.rideStops,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<T> rideSegmentCommentsRefs<T extends Object>(
+      Expression<T> Function($$RideSegmentCommentsTableAnnotationComposer a)
+          f) {
+    final $$RideSegmentCommentsTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.id,
+            referencedTable: $db.rideSegmentComments,
+            getReferencedColumn: (t) => t.rideLogId,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$RideSegmentCommentsTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.rideSegmentComments,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return f(composer);
+  }
+}
+
+class $$RideLogsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RideLogsTable,
+    RideLogRow,
+    $$RideLogsTableFilterComposer,
+    $$RideLogsTableOrderingComposer,
+    $$RideLogsTableAnnotationComposer,
+    $$RideLogsTableCreateCompanionBuilder,
+    $$RideLogsTableUpdateCompanionBuilder,
+    (RideLogRow, $$RideLogsTableReferences),
+    RideLogRow,
+    PrefetchHooks Function(
+        {bool bikeId,
+        bool ridePointsRefs,
+        bool rideStopsRefs,
+        bool rideSegmentCommentsRefs})> {
+  $$RideLogsTableTableManager(_$AppDatabase db, $RideLogsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RideLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RideLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RideLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> bikeId = const Value.absent(),
+            Value<RideStatus> status = const Value.absent(),
+            Value<DateTime> startedAt = const Value.absent(),
+            Value<DateTime?> endedAt = const Value.absent(),
+            Value<double> distanceMeters = const Value.absent(),
+            Value<int?> addedKm = const Value.absent(),
+            Value<int?> mileageAtEnd = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RideLogsCompanion(
+            id: id,
+            bikeId: bikeId,
+            status: status,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            distanceMeters: distanceMeters,
+            addedKm: addedKm,
+            mileageAtEnd: mileageAtEnd,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String bikeId,
+            required RideStatus status,
+            required DateTime startedAt,
+            Value<DateTime?> endedAt = const Value.absent(),
+            Value<double> distanceMeters = const Value.absent(),
+            Value<int?> addedKm = const Value.absent(),
+            Value<int?> mileageAtEnd = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RideLogsCompanion.insert(
+            id: id,
+            bikeId: bikeId,
+            status: status,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            distanceMeters: distanceMeters,
+            addedKm: addedKm,
+            mileageAtEnd: mileageAtEnd,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) =>
+                  (e.readTable(table), $$RideLogsTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: (
+              {bikeId = false,
+              ridePointsRefs = false,
+              rideStopsRefs = false,
+              rideSegmentCommentsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (ridePointsRefs) db.ridePoints,
+                if (rideStopsRefs) db.rideStops,
+                if (rideSegmentCommentsRefs) db.rideSegmentComments
+              ],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (bikeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.bikeId,
+                    referencedTable: $$RideLogsTableReferences._bikeIdTable(db),
+                    referencedColumn:
+                        $$RideLogsTableReferences._bikeIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (ridePointsRefs)
+                    await $_getPrefetchedData<RideLogRow, $RideLogsTable,
+                            RidePointRow>(
+                        currentTable: table,
+                        referencedTable:
+                            $$RideLogsTableReferences._ridePointsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$RideLogsTableReferences(db, table, p0)
+                                .ridePointsRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.rideLogId == item.id),
+                        typedResults: items),
+                  if (rideStopsRefs)
+                    await $_getPrefetchedData<RideLogRow, $RideLogsTable,
+                            RideStopRow>(
+                        currentTable: table,
+                        referencedTable:
+                            $$RideLogsTableReferences._rideStopsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$RideLogsTableReferences(db, table, p0)
+                                .rideStopsRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.rideLogId == item.id),
+                        typedResults: items),
+                  if (rideSegmentCommentsRefs)
+                    await $_getPrefetchedData<RideLogRow, $RideLogsTable, RideSegmentCommentRow>(
+                        currentTable: table,
+                        referencedTable: $$RideLogsTableReferences
+                            ._rideSegmentCommentsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$RideLogsTableReferences(db, table, p0)
+                                .rideSegmentCommentsRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.rideLogId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$RideLogsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RideLogsTable,
+    RideLogRow,
+    $$RideLogsTableFilterComposer,
+    $$RideLogsTableOrderingComposer,
+    $$RideLogsTableAnnotationComposer,
+    $$RideLogsTableCreateCompanionBuilder,
+    $$RideLogsTableUpdateCompanionBuilder,
+    (RideLogRow, $$RideLogsTableReferences),
+    RideLogRow,
+    PrefetchHooks Function(
+        {bool bikeId,
+        bool ridePointsRefs,
+        bool rideStopsRefs,
+        bool rideSegmentCommentsRefs})>;
+typedef $$RidePointsTableCreateCompanionBuilder = RidePointsCompanion Function({
+  Value<int> id,
+  required String rideLogId,
+  required DateTime recordedAt,
+  required double latitude,
+  required double longitude,
+  required double accuracy,
+  Value<bool> afterGap,
+});
+typedef $$RidePointsTableUpdateCompanionBuilder = RidePointsCompanion Function({
+  Value<int> id,
+  Value<String> rideLogId,
+  Value<DateTime> recordedAt,
+  Value<double> latitude,
+  Value<double> longitude,
+  Value<double> accuracy,
+  Value<bool> afterGap,
+});
+
+final class $$RidePointsTableReferences
+    extends BaseReferences<_$AppDatabase, $RidePointsTable, RidePointRow> {
+  $$RidePointsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RideLogsTable _rideLogIdTable(_$AppDatabase db) =>
+      db.rideLogs.createAlias('ride_points__ride_log_id__ride_logs__id');
+
+  $$RideLogsTableProcessedTableManager get rideLogId {
+    final $_column = $_itemColumn<String>('ride_log_id')!;
+
+    final manager = $$RideLogsTableTableManager($_db, $_db.rideLogs)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_rideLogIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$RidePointsTableFilterComposer
+    extends Composer<_$AppDatabase, $RidePointsTable> {
+  $$RidePointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+      column: $table.recordedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get accuracy => $composableBuilder(
+      column: $table.accuracy, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get afterGap => $composableBuilder(
+      column: $table.afterGap, builder: (column) => ColumnFilters(column));
+
+  $$RideLogsTableFilterComposer get rideLogId {
+    final $$RideLogsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableFilterComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RidePointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RidePointsTable> {
+  $$RidePointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+      column: $table.recordedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get accuracy => $composableBuilder(
+      column: $table.accuracy, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get afterGap => $composableBuilder(
+      column: $table.afterGap, builder: (column) => ColumnOrderings(column));
+
+  $$RideLogsTableOrderingComposer get rideLogId {
+    final $$RideLogsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableOrderingComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RidePointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RidePointsTable> {
+  $$RidePointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+      column: $table.recordedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<double> get accuracy =>
+      $composableBuilder(column: $table.accuracy, builder: (column) => column);
+
+  GeneratedColumn<bool> get afterGap =>
+      $composableBuilder(column: $table.afterGap, builder: (column) => column);
+
+  $$RideLogsTableAnnotationComposer get rideLogId {
+    final $$RideLogsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RidePointsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RidePointsTable,
+    RidePointRow,
+    $$RidePointsTableFilterComposer,
+    $$RidePointsTableOrderingComposer,
+    $$RidePointsTableAnnotationComposer,
+    $$RidePointsTableCreateCompanionBuilder,
+    $$RidePointsTableUpdateCompanionBuilder,
+    (RidePointRow, $$RidePointsTableReferences),
+    RidePointRow,
+    PrefetchHooks Function({bool rideLogId})> {
+  $$RidePointsTableTableManager(_$AppDatabase db, $RidePointsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RidePointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RidePointsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RidePointsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> rideLogId = const Value.absent(),
+            Value<DateTime> recordedAt = const Value.absent(),
+            Value<double> latitude = const Value.absent(),
+            Value<double> longitude = const Value.absent(),
+            Value<double> accuracy = const Value.absent(),
+            Value<bool> afterGap = const Value.absent(),
+          }) =>
+              RidePointsCompanion(
+            id: id,
+            rideLogId: rideLogId,
+            recordedAt: recordedAt,
+            latitude: latitude,
+            longitude: longitude,
+            accuracy: accuracy,
+            afterGap: afterGap,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String rideLogId,
+            required DateTime recordedAt,
+            required double latitude,
+            required double longitude,
+            required double accuracy,
+            Value<bool> afterGap = const Value.absent(),
+          }) =>
+              RidePointsCompanion.insert(
+            id: id,
+            rideLogId: rideLogId,
+            recordedAt: recordedAt,
+            latitude: latitude,
+            longitude: longitude,
+            accuracy: accuracy,
+            afterGap: afterGap,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$RidePointsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({rideLogId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (rideLogId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.rideLogId,
+                    referencedTable:
+                        $$RidePointsTableReferences._rideLogIdTable(db),
+                    referencedColumn:
+                        $$RidePointsTableReferences._rideLogIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$RidePointsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RidePointsTable,
+    RidePointRow,
+    $$RidePointsTableFilterComposer,
+    $$RidePointsTableOrderingComposer,
+    $$RidePointsTableAnnotationComposer,
+    $$RidePointsTableCreateCompanionBuilder,
+    $$RidePointsTableUpdateCompanionBuilder,
+    (RidePointRow, $$RidePointsTableReferences),
+    RidePointRow,
+    PrefetchHooks Function({bool rideLogId})>;
+typedef $$RideStopsTableCreateCompanionBuilder = RideStopsCompanion Function({
+  Value<int> id,
+  required String rideLogId,
+  required DateTime startedAt,
+  Value<DateTime?> endedAt,
+  required double latitude,
+  required double longitude,
+});
+typedef $$RideStopsTableUpdateCompanionBuilder = RideStopsCompanion Function({
+  Value<int> id,
+  Value<String> rideLogId,
+  Value<DateTime> startedAt,
+  Value<DateTime?> endedAt,
+  Value<double> latitude,
+  Value<double> longitude,
+});
+
+final class $$RideStopsTableReferences
+    extends BaseReferences<_$AppDatabase, $RideStopsTable, RideStopRow> {
+  $$RideStopsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RideLogsTable _rideLogIdTable(_$AppDatabase db) =>
+      db.rideLogs.createAlias('ride_stops__ride_log_id__ride_logs__id');
+
+  $$RideLogsTableProcessedTableManager get rideLogId {
+    final $_column = $_itemColumn<String>('ride_log_id')!;
+
+    final manager = $$RideLogsTableTableManager($_db, $_db.rideLogs)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_rideLogIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$RideStopsTableFilterComposer
+    extends Composer<_$AppDatabase, $RideStopsTable> {
+  $$RideStopsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+      column: $table.startedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+      column: $table.endedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnFilters(column));
+
+  $$RideLogsTableFilterComposer get rideLogId {
+    final $$RideLogsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableFilterComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideStopsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RideStopsTable> {
+  $$RideStopsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+      column: $table.startedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+      column: $table.endedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+      column: $table.latitude, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+      column: $table.longitude, builder: (column) => ColumnOrderings(column));
+
+  $$RideLogsTableOrderingComposer get rideLogId {
+    final $$RideLogsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableOrderingComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideStopsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RideStopsTable> {
+  $$RideStopsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  $$RideLogsTableAnnotationComposer get rideLogId {
+    final $$RideLogsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideStopsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RideStopsTable,
+    RideStopRow,
+    $$RideStopsTableFilterComposer,
+    $$RideStopsTableOrderingComposer,
+    $$RideStopsTableAnnotationComposer,
+    $$RideStopsTableCreateCompanionBuilder,
+    $$RideStopsTableUpdateCompanionBuilder,
+    (RideStopRow, $$RideStopsTableReferences),
+    RideStopRow,
+    PrefetchHooks Function({bool rideLogId})> {
+  $$RideStopsTableTableManager(_$AppDatabase db, $RideStopsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RideStopsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RideStopsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RideStopsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> rideLogId = const Value.absent(),
+            Value<DateTime> startedAt = const Value.absent(),
+            Value<DateTime?> endedAt = const Value.absent(),
+            Value<double> latitude = const Value.absent(),
+            Value<double> longitude = const Value.absent(),
+          }) =>
+              RideStopsCompanion(
+            id: id,
+            rideLogId: rideLogId,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            latitude: latitude,
+            longitude: longitude,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String rideLogId,
+            required DateTime startedAt,
+            Value<DateTime?> endedAt = const Value.absent(),
+            required double latitude,
+            required double longitude,
+          }) =>
+              RideStopsCompanion.insert(
+            id: id,
+            rideLogId: rideLogId,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            latitude: latitude,
+            longitude: longitude,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$RideStopsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({rideLogId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (rideLogId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.rideLogId,
+                    referencedTable:
+                        $$RideStopsTableReferences._rideLogIdTable(db),
+                    referencedColumn:
+                        $$RideStopsTableReferences._rideLogIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$RideStopsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RideStopsTable,
+    RideStopRow,
+    $$RideStopsTableFilterComposer,
+    $$RideStopsTableOrderingComposer,
+    $$RideStopsTableAnnotationComposer,
+    $$RideStopsTableCreateCompanionBuilder,
+    $$RideStopsTableUpdateCompanionBuilder,
+    (RideStopRow, $$RideStopsTableReferences),
+    RideStopRow,
+    PrefetchHooks Function({bool rideLogId})>;
+typedef $$RideSegmentCommentsTableCreateCompanionBuilder
+    = RideSegmentCommentsCompanion Function({
+  required String id,
+  required String rideLogId,
+  required DateTime startAt,
+  required DateTime endAt,
+  required String body,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$RideSegmentCommentsTableUpdateCompanionBuilder
+    = RideSegmentCommentsCompanion Function({
+  Value<String> id,
+  Value<String> rideLogId,
+  Value<DateTime> startAt,
+  Value<DateTime> endAt,
+  Value<String> body,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$RideSegmentCommentsTableReferences extends BaseReferences<
+    _$AppDatabase, $RideSegmentCommentsTable, RideSegmentCommentRow> {
+  $$RideSegmentCommentsTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $RideLogsTable _rideLogIdTable(_$AppDatabase db) => db.rideLogs
+      .createAlias('ride_segment_comments__ride_log_id__ride_logs__id');
+
+  $$RideLogsTableProcessedTableManager get rideLogId {
+    final $_column = $_itemColumn<String>('ride_log_id')!;
+
+    final manager = $$RideLogsTableTableManager($_db, $_db.rideLogs)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_rideLogIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$RideSegmentCommentsTableFilterComposer
+    extends Composer<_$AppDatabase, $RideSegmentCommentsTable> {
+  $$RideSegmentCommentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get startAt => $composableBuilder(
+      column: $table.startAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get endAt => $composableBuilder(
+      column: $table.endAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get body => $composableBuilder(
+      column: $table.body, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$RideLogsTableFilterComposer get rideLogId {
+    final $$RideLogsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableFilterComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideSegmentCommentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RideSegmentCommentsTable> {
+  $$RideSegmentCommentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get startAt => $composableBuilder(
+      column: $table.startAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get endAt => $composableBuilder(
+      column: $table.endAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get body => $composableBuilder(
+      column: $table.body, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$RideLogsTableOrderingComposer get rideLogId {
+    final $$RideLogsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableOrderingComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideSegmentCommentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RideSegmentCommentsTable> {
+  $$RideSegmentCommentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startAt =>
+      $composableBuilder(column: $table.startAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endAt =>
+      $composableBuilder(column: $table.endAt, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$RideLogsTableAnnotationComposer get rideLogId {
+    final $$RideLogsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.rideLogId,
+        referencedTable: $db.rideLogs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$RideLogsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.rideLogs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$RideSegmentCommentsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RideSegmentCommentsTable,
+    RideSegmentCommentRow,
+    $$RideSegmentCommentsTableFilterComposer,
+    $$RideSegmentCommentsTableOrderingComposer,
+    $$RideSegmentCommentsTableAnnotationComposer,
+    $$RideSegmentCommentsTableCreateCompanionBuilder,
+    $$RideSegmentCommentsTableUpdateCompanionBuilder,
+    (RideSegmentCommentRow, $$RideSegmentCommentsTableReferences),
+    RideSegmentCommentRow,
+    PrefetchHooks Function({bool rideLogId})> {
+  $$RideSegmentCommentsTableTableManager(
+      _$AppDatabase db, $RideSegmentCommentsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RideSegmentCommentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RideSegmentCommentsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RideSegmentCommentsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> rideLogId = const Value.absent(),
+            Value<DateTime> startAt = const Value.absent(),
+            Value<DateTime> endAt = const Value.absent(),
+            Value<String> body = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RideSegmentCommentsCompanion(
+            id: id,
+            rideLogId: rideLogId,
+            startAt: startAt,
+            endAt: endAt,
+            body: body,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String rideLogId,
+            required DateTime startAt,
+            required DateTime endAt,
+            required String body,
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RideSegmentCommentsCompanion.insert(
+            id: id,
+            rideLogId: rideLogId,
+            startAt: startAt,
+            endAt: endAt,
+            body: body,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$RideSegmentCommentsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({rideLogId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (rideLogId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.rideLogId,
+                    referencedTable: $$RideSegmentCommentsTableReferences
+                        ._rideLogIdTable(db),
+                    referencedColumn: $$RideSegmentCommentsTableReferences
+                        ._rideLogIdTable(db)
+                        .id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$RideSegmentCommentsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RideSegmentCommentsTable,
+    RideSegmentCommentRow,
+    $$RideSegmentCommentsTableFilterComposer,
+    $$RideSegmentCommentsTableOrderingComposer,
+    $$RideSegmentCommentsTableAnnotationComposer,
+    $$RideSegmentCommentsTableCreateCompanionBuilder,
+    $$RideSegmentCommentsTableUpdateCompanionBuilder,
+    (RideSegmentCommentRow, $$RideSegmentCommentsTableReferences),
+    RideSegmentCommentRow,
+    PrefetchHooks Function({bool rideLogId})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5134,4 +8351,12 @@ class $AppDatabaseManager {
       $$FuelRecordsTableTableManager(_db, _db.fuelRecords);
   $$MileageOverduesTableTableManager get mileageOverdues =>
       $$MileageOverduesTableTableManager(_db, _db.mileageOverdues);
+  $$RideLogsTableTableManager get rideLogs =>
+      $$RideLogsTableTableManager(_db, _db.rideLogs);
+  $$RidePointsTableTableManager get ridePoints =>
+      $$RidePointsTableTableManager(_db, _db.ridePoints);
+  $$RideStopsTableTableManager get rideStops =>
+      $$RideStopsTableTableManager(_db, _db.rideStops);
+  $$RideSegmentCommentsTableTableManager get rideSegmentComments =>
+      $$RideSegmentCommentsTableTableManager(_db, _db.rideSegmentComments);
 }
