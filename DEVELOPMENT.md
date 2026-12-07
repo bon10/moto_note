@@ -152,7 +152,7 @@ flutter build ios --release
    xcrun devicectl device info files --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote | grep moto_note.sqlite
    ```
 
-`xcrun devicectl device install app` がアプリのデータを残すことは、Apple の文書では確かめられていない。2 で取り出しておくのはそのため。
+`xcrun devicectl device install app` がアプリのデータを残すことは、Apple の文書では確かめられていない。2026-12-08 に実機（iOS 27.2.1）で上書きして入れ、入れる前と後で `moto_note.sqlite` と `bike_images` の写真が完全に同じであることは確かめた。それでも Xcode や iOS が変わると動きが変わるかもしれないので、2 は毎回行う。
 
 データが消えたときは、2 で取り出したファイルを端末に戻す。2 のコマンドは、`Documents` の中身を `$DEST` の直下に置く。戻すコマンドはまだ実行して確かめていないため、戻したあとにアプリを開き、バイクと記録が出ることを確かめる
 
