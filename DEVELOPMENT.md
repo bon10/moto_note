@@ -117,6 +117,49 @@ flutter build apk --release
 flutter build ios --release
 ```
 
+## iPhone 実機に入れるとき
+
+**`flutter install` は使わない。** 端末に古い版が入っていると、`flutter install` は新しい版を入れる前に古い版をアンインストールする（Flutter の `flutter_tools/lib/src/commands/install.dart` の `installApp`。止めるオプションは無い）。本アプリはバイク・記録・写真を端末の中にしか保存しないため、アンインストールすると利用者のデータがすべて消え、取り戻せない。2026-12-08 に、実際にこれで実機のデータを消した。
+
+実機に入れるときは、毎回次の 4 つを順に行う。
+
+1. 端末の ID を調べる
+
+   ```bash
+   flutter devices
+   ```
+
+2. 入れる前に、端末のデータを Mac に取り出しておく。`<端末ID>` は 1 で調べた ID
+
+   ```bash
+   DEST=~/motonote-backup/$(date +%Y%m%d-%H%M%S)
+   mkdir -p "$DEST"
+   xcrun devicectl device copy from --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote --source Documents --destination "$DEST"
+   ```
+
+   `$DEST` に `moto_note.sqlite` と `bike_images` が入ったことを `ls -R "$DEST"` で確かめてから次へ進む。入っていなければ、入れるのをやめる。
+
+3. ビルドして、上書きで入れる
+
+   ```bash
+   LANG=en_US.UTF-8 flutter build ios --release
+   xcrun devicectl device install app --device <端末ID> build/ios/iphoneos/Runner.app
+   ```
+
+4. データが残っていることを確かめる。`moto_note.sqlite` の大きさが、2 で取り出したものと同じであればよい
+
+   ```bash
+   xcrun devicectl device info files --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote | grep moto_note.sqlite
+   ```
+
+`xcrun devicectl device install app` がアプリのデータを残すことは、Apple の文書では確かめられていない。2 で取り出しておくのはそのため。
+
+データが消えたときは、2 で取り出したファイルを端末に戻す。2 のコマンドは、`Documents` の中身を `$DEST` の直下に置く。戻すコマンドはまだ実行して確かめていないため、戻したあとにアプリを開き、バイクと記録が出ることを確かめる
+
+```bash
+xcrun devicectl device copy to --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote --source "$DEST" --destination Documents
+```
+
 ## アプリアイコンを変えたとき
 
 元絵は `assets/icon/` の SVG です。
