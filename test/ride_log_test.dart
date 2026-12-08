@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:moto_note/core/database/app_database.dart';
 import 'package:moto_note/features/bikes/providers/bike_provider.dart';
 import 'package:moto_note/features/records/record_entry.dart';
+import 'package:moto_note/features/ride_log/location_permission.dart';
 import 'package:moto_note/features/ride_log/providers/ride_log_provider.dart';
 import 'package:moto_note/features/ride_log/ride_math.dart';
 import 'package:moto_note/features/ride_log/ride_recorder.dart';
@@ -33,9 +34,11 @@ class FakeRideTracker implements RideTracker {
     _available.add(null);
   }
 
+  /// 端末の位置情報の許可。許可が無いときの案内を確かめるテストで変える
+  LocationAuthorization auth = LocationAuthorization.always;
+
   @override
-  Future<LocationAuthorization> authorization() async =>
-      LocationAuthorization.always;
+  Future<LocationAuthorization> authorization() async => auth;
   @override
   Future<LocationAuthorization> requestWhenInUse() async =>
       LocationAuthorization.whenInUse;
@@ -509,6 +512,45 @@ void main() {
       final usage = await RecordUsageRepository(db).load(now: now);
       expect(usage.recentCounts[RecordKind.rideLog], 1);
       expect(usage.defaultBikeId, bike.id);
+    });
+  });
+
+  group('位置情報が使えないときの案内', () {
+    /// 「記録を始める」を押して許可を確かめる。返す関数で、確かめた結果を読む
+    Future<LocationAuthorization? Function()> start(
+        WidgetTester tester, LocationAuthorization auth) async {
+      final tracker = FakeRideTracker()..auth = auth;
+      LocationAuthorization? result = LocationAuthorization.always;
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async =>
+                result = await ensureRideLocationPermission(context, tracker),
+            child: const Text('記録を始める'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('記録を始める'));
+      await tester.pumpAndSettle();
+      return () => result;
+    }
+
+    testWidgets('このアプリに許可が無いときは、このアプリの位置情報を変えるよう案内し、記録を始めない', (tester) async {
+      final result = await start(tester, LocationAuthorization.denied);
+      expect(find.text('位置情報が許可されていません'), findsOneWidget);
+      expect(find.textContaining('このアプリの位置情報を「常に」'), findsOneWidget);
+      await tester.tap(find.text('閉じる'));
+      await tester.pumpAndSettle();
+      expect(result(), isNull);
+    });
+
+    testWidgets('端末全体の位置情報サービスがオフのときは、位置情報サービスをオンにするよう案内し、記録を始めない', (tester) async {
+      final result = await start(tester, LocationAuthorization.servicesOff);
+      expect(find.text('位置情報サービスがオフになっています'), findsOneWidget);
+      expect(find.textContaining('「プライバシーとセキュリティ」→「位置情報サービス」'), findsOneWidget);
+      await tester.tap(find.text('閉じる'));
+      await tester.pumpAndSettle();
+      expect(result(), isNull);
     });
   });
 
