@@ -2692,6 +2692,12 @@ class $RideLogsTable extends RideLogs
   late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
       'started_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _departedAtMeta =
+      const VerificationMeta('departedAt');
+  @override
+  late final GeneratedColumn<DateTime> departedAt = GeneratedColumn<DateTime>(
+      'departed_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _endedAtMeta =
       const VerificationMeta('endedAt');
   @override
@@ -2736,6 +2742,7 @@ class $RideLogsTable extends RideLogs
         bikeId,
         status,
         startedAt,
+        departedAt,
         endedAt,
         distanceMeters,
         addedKm,
@@ -2769,6 +2776,12 @@ class $RideLogsTable extends RideLogs
           startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta));
     } else if (isInserting) {
       context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('departed_at')) {
+      context.handle(
+          _departedAtMeta,
+          departedAt.isAcceptableOrUnknown(
+              data['departed_at']!, _departedAtMeta));
     }
     if (data.containsKey('ended_at')) {
       context.handle(_endedAtMeta,
@@ -2820,6 +2833,8 @@ class $RideLogsTable extends RideLogs
           .read(DriftSqlType.string, data['${effectivePrefix}status'])!),
       startedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}started_at'])!,
+      departedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}departed_at']),
       endedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}ended_at']),
       distanceMeters: attachedDatabase.typeMapping.read(
@@ -2849,6 +2864,9 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
   final String bikeId;
   final RideStatus status;
   final DateTime startedAt;
+
+  /// 走り出したと判定した日時。判定するまでは null
+  final DateTime? departedAt;
   final DateTime? endedAt;
   final double distanceMeters;
 
@@ -2864,6 +2882,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       required this.bikeId,
       required this.status,
       required this.startedAt,
+      this.departedAt,
       this.endedAt,
       required this.distanceMeters,
       this.addedKm,
@@ -2880,6 +2899,9 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
           Variable<String>($RideLogsTable.$converterstatus.toSql(status));
     }
     map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || departedAt != null) {
+      map['departed_at'] = Variable<DateTime>(departedAt);
+    }
     if (!nullToAbsent || endedAt != null) {
       map['ended_at'] = Variable<DateTime>(endedAt);
     }
@@ -2901,6 +2923,9 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       bikeId: Value(bikeId),
       status: Value(status),
       startedAt: Value(startedAt),
+      departedAt: departedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(departedAt),
       endedAt: endedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(endedAt),
@@ -2925,6 +2950,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       status: $RideLogsTable.$converterstatus
           .fromJson(serializer.fromJson<String>(json['status'])),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      departedAt: serializer.fromJson<DateTime?>(json['departedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       distanceMeters: serializer.fromJson<double>(json['distanceMeters']),
       addedKm: serializer.fromJson<int?>(json['addedKm']),
@@ -2942,6 +2968,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       'status': serializer
           .toJson<String>($RideLogsTable.$converterstatus.toJson(status)),
       'startedAt': serializer.toJson<DateTime>(startedAt),
+      'departedAt': serializer.toJson<DateTime?>(departedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'distanceMeters': serializer.toJson<double>(distanceMeters),
       'addedKm': serializer.toJson<int?>(addedKm),
@@ -2956,6 +2983,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
           String? bikeId,
           RideStatus? status,
           DateTime? startedAt,
+          Value<DateTime?> departedAt = const Value.absent(),
           Value<DateTime?> endedAt = const Value.absent(),
           double? distanceMeters,
           Value<int?> addedKm = const Value.absent(),
@@ -2967,6 +2995,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
         bikeId: bikeId ?? this.bikeId,
         status: status ?? this.status,
         startedAt: startedAt ?? this.startedAt,
+        departedAt: departedAt.present ? departedAt.value : this.departedAt,
         endedAt: endedAt.present ? endedAt.value : this.endedAt,
         distanceMeters: distanceMeters ?? this.distanceMeters,
         addedKm: addedKm.present ? addedKm.value : this.addedKm,
@@ -2981,6 +3010,8 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
       status: data.status.present ? data.status.value : this.status,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      departedAt:
+          data.departedAt.present ? data.departedAt.value : this.departedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       distanceMeters: data.distanceMeters.present
           ? data.distanceMeters.value
@@ -3001,6 +3032,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
           ..write('bikeId: $bikeId, ')
           ..write('status: $status, ')
           ..write('startedAt: $startedAt, ')
+          ..write('departedAt: $departedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('distanceMeters: $distanceMeters, ')
           ..write('addedKm: $addedKm, ')
@@ -3012,8 +3044,8 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, bikeId, status, startedAt, endedAt,
-      distanceMeters, addedKm, mileageAtEnd, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, bikeId, status, startedAt, departedAt,
+      endedAt, distanceMeters, addedKm, mileageAtEnd, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3022,6 +3054,7 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
           other.bikeId == this.bikeId &&
           other.status == this.status &&
           other.startedAt == this.startedAt &&
+          other.departedAt == this.departedAt &&
           other.endedAt == this.endedAt &&
           other.distanceMeters == this.distanceMeters &&
           other.addedKm == this.addedKm &&
@@ -3035,6 +3068,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
   final Value<String> bikeId;
   final Value<RideStatus> status;
   final Value<DateTime> startedAt;
+  final Value<DateTime?> departedAt;
   final Value<DateTime?> endedAt;
   final Value<double> distanceMeters;
   final Value<int?> addedKm;
@@ -3047,6 +3081,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
     this.bikeId = const Value.absent(),
     this.status = const Value.absent(),
     this.startedAt = const Value.absent(),
+    this.departedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.distanceMeters = const Value.absent(),
     this.addedKm = const Value.absent(),
@@ -3060,6 +3095,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
     required String bikeId,
     required RideStatus status,
     required DateTime startedAt,
+    this.departedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.distanceMeters = const Value.absent(),
     this.addedKm = const Value.absent(),
@@ -3078,6 +3114,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
     Expression<String>? bikeId,
     Expression<String>? status,
     Expression<DateTime>? startedAt,
+    Expression<DateTime>? departedAt,
     Expression<DateTime>? endedAt,
     Expression<double>? distanceMeters,
     Expression<int>? addedKm,
@@ -3091,6 +3128,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
       if (bikeId != null) 'bike_id': bikeId,
       if (status != null) 'status': status,
       if (startedAt != null) 'started_at': startedAt,
+      if (departedAt != null) 'departed_at': departedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (distanceMeters != null) 'distance_meters': distanceMeters,
       if (addedKm != null) 'added_km': addedKm,
@@ -3106,6 +3144,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
       Value<String>? bikeId,
       Value<RideStatus>? status,
       Value<DateTime>? startedAt,
+      Value<DateTime?>? departedAt,
       Value<DateTime?>? endedAt,
       Value<double>? distanceMeters,
       Value<int?>? addedKm,
@@ -3118,6 +3157,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
       bikeId: bikeId ?? this.bikeId,
       status: status ?? this.status,
       startedAt: startedAt ?? this.startedAt,
+      departedAt: departedAt ?? this.departedAt,
       endedAt: endedAt ?? this.endedAt,
       distanceMeters: distanceMeters ?? this.distanceMeters,
       addedKm: addedKm ?? this.addedKm,
@@ -3143,6 +3183,9 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (departedAt.present) {
+      map['departed_at'] = Variable<DateTime>(departedAt.value);
     }
     if (endedAt.present) {
       map['ended_at'] = Variable<DateTime>(endedAt.value);
@@ -3175,6 +3218,7 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
           ..write('bikeId: $bikeId, ')
           ..write('status: $status, ')
           ..write('startedAt: $startedAt, ')
+          ..write('departedAt: $departedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('distanceMeters: $distanceMeters, ')
           ..write('addedKm: $addedKm, ')
@@ -6877,6 +6921,7 @@ typedef $$RideLogsTableCreateCompanionBuilder = RideLogsCompanion Function({
   required String bikeId,
   required RideStatus status,
   required DateTime startedAt,
+  Value<DateTime?> departedAt,
   Value<DateTime?> endedAt,
   Value<double> distanceMeters,
   Value<int?> addedKm,
@@ -6890,6 +6935,7 @@ typedef $$RideLogsTableUpdateCompanionBuilder = RideLogsCompanion Function({
   Value<String> bikeId,
   Value<RideStatus> status,
   Value<DateTime> startedAt,
+  Value<DateTime?> departedAt,
   Value<DateTime?> endedAt,
   Value<double> distanceMeters,
   Value<int?> addedKm,
@@ -6982,6 +7028,9 @@ class $$RideLogsTableFilterComposer
 
   ColumnFilters<DateTime> get startedAt => $composableBuilder(
       column: $table.startedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get departedAt => $composableBuilder(
+      column: $table.departedAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get endedAt => $composableBuilder(
       column: $table.endedAt, builder: (column) => ColumnFilters(column));
@@ -7104,6 +7153,9 @@ class $$RideLogsTableOrderingComposer
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
       column: $table.startedAt, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<DateTime> get departedAt => $composableBuilder(
+      column: $table.departedAt, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get endedAt => $composableBuilder(
       column: $table.endedAt, builder: (column) => ColumnOrderings(column));
 
@@ -7162,6 +7214,9 @@ class $$RideLogsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get departedAt => $composableBuilder(
+      column: $table.departedAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get endedAt =>
       $composableBuilder(column: $table.endedAt, builder: (column) => column);
@@ -7298,6 +7353,7 @@ class $$RideLogsTableTableManager extends RootTableManager<
             Value<String> bikeId = const Value.absent(),
             Value<RideStatus> status = const Value.absent(),
             Value<DateTime> startedAt = const Value.absent(),
+            Value<DateTime?> departedAt = const Value.absent(),
             Value<DateTime?> endedAt = const Value.absent(),
             Value<double> distanceMeters = const Value.absent(),
             Value<int?> addedKm = const Value.absent(),
@@ -7311,6 +7367,7 @@ class $$RideLogsTableTableManager extends RootTableManager<
             bikeId: bikeId,
             status: status,
             startedAt: startedAt,
+            departedAt: departedAt,
             endedAt: endedAt,
             distanceMeters: distanceMeters,
             addedKm: addedKm,
@@ -7324,6 +7381,7 @@ class $$RideLogsTableTableManager extends RootTableManager<
             required String bikeId,
             required RideStatus status,
             required DateTime startedAt,
+            Value<DateTime?> departedAt = const Value.absent(),
             Value<DateTime?> endedAt = const Value.absent(),
             Value<double> distanceMeters = const Value.absent(),
             Value<int?> addedKm = const Value.absent(),
@@ -7337,6 +7395,7 @@ class $$RideLogsTableTableManager extends RootTableManager<
             bikeId: bikeId,
             status: status,
             startedAt: startedAt,
+            departedAt: departedAt,
             endedAt: endedAt,
             distanceMeters: distanceMeters,
             addedKm: addedKm,

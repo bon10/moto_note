@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../models/ride_log.dart';
 import '../providers/ride_log_provider.dart';
 import '../ride_math.dart';
+import 'ride_state_label.dart';
 
 /// 移動ログ 1 件分の一覧表示。押すと移動ログの画面を開く
 class RideLogTile extends StatelessWidget {
@@ -44,14 +45,13 @@ class ActiveRideBanner extends ConsumerWidget {
     final ride = ref.watch(activeRideLogProvider).value;
     if (ride == null) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
-    final stopped = ride.status == RideStatus.stopped;
+    final state = rideStateLabel(ride);
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       color: colors.primaryContainer,
       child: ListTile(
-        leading: Icon(stopped ? Icons.local_parking : Icons.two_wheeler,
-            color: colors.onPrimaryContainer),
-        title: Text('移動ログを記録中（${stopped ? '停車中' : '走行中'}）',
+        leading: Icon(state.icon, color: colors.onPrimaryContainer),
+        title: Text('移動ログを記録中（${state.label}）',
             style: TextStyle(color: colors.onPrimaryContainer)),
         subtitle: Text(formatRideDistance(ride.distanceMeters),
             style: TextStyle(color: colors.onPrimaryContainer)),

@@ -43,6 +43,8 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     static let anchorLng = "rideTracker.anchorLng"
     static let anchorTime = "rideTracker.anchorTime"
     static let lastPointTime = "rideTracker.lastPointTime"
+    static let lastPointLat = "rideTracker.lastPointLat"
+    static let lastPointLng = "rideTracker.lastPointLng"
     static let config = "rideTracker.config"
   }
 
@@ -78,6 +80,26 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     }
   }
 
+  /// 最後に記録した位置。次の位置がここからありえない速さで飛んでいたら、ズレとして捨てるために持つ
+  private var lastPoint: CLLocation? {
+    get {
+      guard let time = lastPointTime, defaults.object(forKey: Key.lastPointLat) != nil else { return nil }
+      return CLLocation(
+        coordinate: CLLocationCoordinate2D(
+          latitude: defaults.double(forKey: Key.lastPointLat),
+          longitude: defaults.double(forKey: Key.lastPointLng)),
+        altitude: 0, horizontalAccuracy: 0, verticalAccuracy: -1, timestamp: time)
+    }
+    set {
+      if let value = newValue {
+        defaults.set(value.coordinate.latitude, forKey: Key.lastPointLat)
+        defaults.set(value.coordinate.longitude, forKey: Key.lastPointLng)
+      } else {
+        defaults.removeObject(forKey: Key.lastPointLat)
+      }
+    }
+  }
+
   private var lastPointTime: Date? {
     get {
       defaults.object(forKey: Key.lastPointTime) == nil
@@ -94,7 +116,8 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
 
   private struct Config {
     var distanceFilter: Double = 20
-    var maxAccuracy: Double = 50
+    var maxAccuracy: Double = 20
+    var maxSpeed: Double = 150 / 3.6
     var stopRadius: Double = 50
     var stopSeconds: Double = 300
     var resumeRadius: Double = 100
@@ -104,6 +127,7 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     init(_ map: [String: Any]) {
       distanceFilter = (map["distanceFilter"] as? NSNumber)?.doubleValue ?? distanceFilter
       maxAccuracy = (map["maxAccuracy"] as? NSNumber)?.doubleValue ?? maxAccuracy
+      maxSpeed = (map["maxSpeed"] as? NSNumber)?.doubleValue ?? maxSpeed
       stopRadius = (map["stopRadius"] as? NSNumber)?.doubleValue ?? stopRadius
       stopSeconds = (map["stopSeconds"] as? NSNumber)?.doubleValue ?? stopSeconds
       resumeRadius = (map["resumeRadius"] as? NSNumber)?.doubleValue ?? resumeRadius
@@ -111,7 +135,7 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
 
     var map: [String: Any] {
       [
-        "distanceFilter": distanceFilter, "maxAccuracy": maxAccuracy,
+        "distanceFilter": distanceFilter, "maxAccuracy": maxAccuracy, "maxSpeed": maxSpeed,
         "stopRadius": stopRadius, "stopSeconds": stopSeconds, "resumeRadius": resumeRadius,
       ]
     }
@@ -256,6 +280,7 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     if !isActive {
       isStopped = false
       anchor = nil
+      lastPoint = nil
       lastPointTime = nil
     }
     isActive = true
@@ -267,6 +292,7 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     isActive = false
     isStopped = false
     anchor = nil
+    lastPoint = nil
     lastPointTime = nil
     stopCheckTimer?.invalidate()
     stopCheckTimer = nil
@@ -356,12 +382,42 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     }
 
     guard location.horizontalAccuracy <= config.maxAccuracy else { return }
+    if let last = lastPoint {
+      let seconds = location.timestamp.timeIntervalSince(last.timestamp)
+      if seconds > 0, location.distance(from: last) / seconds > config.maxSpeed { return }
+    }
+    closeGapAsStop(before: location)
     record(location)
     checkStopped(now: location.timestamp)
   }
 
+  /// 最後に動いた時刻から [Config.stopSeconds] 以上たって、停車の範囲の外で次の位置が届いたら、
+  /// その間を停車として記録する。
+  ///
+  /// 停車の判定は時計（stopCheckTimer）でも行うが、iOS がアプリを一時停止させると時計も止まる。
+  /// そのまま次の位置が離れた場所で届くと、止まっていた時間が走行時間に入ってしまうため
+  /// （2026-12-08 の実機の記録で、記録の開始から約 2 時間止まっていた分が走行時間に入った）
+  private func closeGapAsStop(before location: CLLocation) {
+    guard let anchor,
+      location.timestamp.timeIntervalSince(anchor.time) >= config.stopSeconds
+    else { return }
+    let distance = location.distance(
+      from: CLLocation(latitude: anchor.location.latitude, longitude: anchor.location.longitude))
+    // 範囲の中なら、このあとの checkStopped が停車にする
+    guard distance > config.stopRadius else { return }
+    append([
+      "type": "stop",
+      "t": Int64(anchor.time.timeIntervalSince1970 * 1000),
+      "lat": anchor.location.latitude,
+      "lng": anchor.location.longitude,
+    ])
+    append(["type": "resume", "t": Int64(location.timestamp.timeIntervalSince1970 * 1000)])
+    self.anchor = nil
+  }
+
   private func record(_ location: CLLocation) {
     lastPointTime = location.timestamp
+    lastPoint = location
     append([
       "type": "point",
       "t": Int64(location.timestamp.timeIntervalSince1970 * 1000),

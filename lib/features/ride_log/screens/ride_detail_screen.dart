@@ -11,6 +11,7 @@ import '../ride_actions.dart';
 import '../ride_math.dart';
 import '../ride_recorder.dart';
 import '../widgets/ride_route_map.dart';
+import '../widgets/ride_state_label.dart';
 
 /// 移動ログの画面。記録中は経過時間・距離と「記録を終える」を、保存後は経路と区間の感想を出す
 class RideDetailScreen extends ConsumerStatefulWidget {
@@ -141,7 +142,8 @@ class _RecordingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final stopped = ride.status == RideStatus.stopped;
+    final state = rideStateLabel(ride);
+    final moving = !ride.isWaitingToDepart && ride.status == RideStatus.moving;
     return Column(
       children: [
         Expanded(
@@ -152,11 +154,11 @@ class _RecordingView extends StatelessWidget {
           child: Row(
             children: [
               Chip(
-                avatar: Icon(stopped ? Icons.local_parking : Icons.two_wheeler),
-                label: Text(stopped ? '停車中' : '走行中'),
-                backgroundColor: stopped
-                    ? theme.colorScheme.surfaceContainerHighest
-                    : theme.colorScheme.primaryContainer,
+                avatar: Icon(state.icon),
+                label: Text(state.label),
+                backgroundColor: moving
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surfaceContainerHighest,
               ),
               const Spacer(),
               Text(formatRideDistance(ride.distanceMeters),

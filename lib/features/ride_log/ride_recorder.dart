@@ -83,7 +83,7 @@ class RideRecorder {
         if (events.isEmpty) return;
         final active = await rides.getActiveRide();
         if (active == null) return;
-        await rides.applyEvents(active.id, events);
+        await rides.applyEvents(active.id, events, config: config);
       } catch (e, st) {
         debugPrint('移動ログの書き込みに失敗しました: $e\n$st');
       }

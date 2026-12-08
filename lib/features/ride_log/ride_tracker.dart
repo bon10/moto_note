@@ -27,6 +27,9 @@ class RideTrackingConfig {
   /// 誤差がこれより大きい位置は捨てる（m）
   final double maxAccuracyMeters;
 
+  /// 直前に記録した位置からこの速さ（m/秒）より速く動いたことになる位置は、ズレとみなして捨てる
+  final double maxSpeedMetersPerSecond;
+
   /// この半径（m）の中に [stopAfter] とどまったら停車とする
   final double stopRadiusMeters;
   final Duration stopAfter;
@@ -34,26 +37,45 @@ class RideTrackingConfig {
   /// 停車した地点からこの距離（m）より離れたら、走り出したとして記録を再開する
   final double resumeRadiusMeters;
 
+  /// 記録を始めたあと、[departWithin] の間に [departDistanceMeters] 以上進んだら、走り出したとする。
+  /// それより前の位置と停車は、自宅や店で待っていた間やバイクまで歩いた間のものとして捨てる
+  final double departDistanceMeters;
+  final Duration departWithin;
+
   const RideTrackingConfig({
     this.distanceFilterMeters = 20,
-    this.maxAccuracyMeters = 50,
+    this.maxAccuracyMeters = 20,
+    this.maxSpeedMetersPerSecond = 150 / 3.6,
     this.stopRadiusMeters = 50,
     this.stopAfter = const Duration(minutes: 5),
     this.resumeRadiusMeters = 100,
+    this.departDistanceMeters = 200,
+    this.departWithin = const Duration(minutes: 1),
   });
 
   /// 本アプリで使う設定。
   ///
-  /// 停車までの時間は、信号待ちや渋滞を停車と数えない長さとして 5 分にした。
-  /// シミュレーターで停車を確かめるときだけ、`--dart-define=RIDE_STOP_SECONDS=30` のように短くできる
+  /// - 停車までの時間は、信号待ちや渋滞を停車と数えない長さとして 5 分にした
+  /// - 位置の誤差の上限 20 m と速さの上限 時速 150 km は、2026-12-08 の実機の記録で、
+  ///   駐車場で止まっていたのに道を走ったことになった点（誤差 27〜49 m、時速 150〜250 km 相当の飛び）を捨てられる値にした
+  /// - 走り出しの「1 分で 200 m」は時速およそ 12 km。歩き（時速 4〜5 km）は走り出しとしない。
+  ///   原付で遅く走る人も拾えるよう、ランニングで速く走ると走り出しとされることは受け入れた
+  ///
+  /// 確かめるときだけ、`--dart-define=RIDE_STOP_SECONDS=30` のように停車までの秒数を、
+  /// `RIDE_DEPART_METERS` と `RIDE_DEPART_SECONDS` で走り出しの条件を変えられる
   static const standard = RideTrackingConfig(
     stopAfter: Duration(
         seconds: int.fromEnvironment('RIDE_STOP_SECONDS', defaultValue: 300)),
+    departDistanceMeters:
+        int.fromEnvironment('RIDE_DEPART_METERS', defaultValue: 200) * 1.0,
+    departWithin: Duration(
+        seconds: int.fromEnvironment('RIDE_DEPART_SECONDS', defaultValue: 60)),
   );
 
   Map<String, Object> toMap() => {
         'distanceFilter': distanceFilterMeters,
         'maxAccuracy': maxAccuracyMeters,
+        'maxSpeed': maxSpeedMetersPerSecond,
         'stopRadius': stopRadiusMeters,
         'stopSeconds': stopAfter.inSeconds,
         'resumeRadius': resumeRadiusMeters,

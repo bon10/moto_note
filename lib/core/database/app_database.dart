@@ -70,8 +70,8 @@ class MaintenanceRecords extends Table {
 /// 記録本体と分けているのは、バイクを譲渡するときに感想だけを除いて渡すため
 @DataClassName('MaintenanceCommentRow')
 class MaintenanceComments extends Table {
-  TextColumn get recordId => text()
-      .references(MaintenanceRecords, #id, onDelete: KeyAction.cascade)();
+  TextColumn get recordId =>
+      text().references(MaintenanceRecords, #id, onDelete: KeyAction.cascade)();
   TextColumn get body => text()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -124,6 +124,9 @@ class RideLogs extends Table {
       text().references(Bikes, #id, onDelete: KeyAction.cascade)();
   TextColumn get status => textEnum<RideStatus>()();
   DateTimeColumn get startedAt => dateTime()();
+
+  /// 走り出したと判定した日時。判定するまでは null
+  DateTimeColumn get departedAt => dateTime().nullable()();
   DateTimeColumn get endedAt => dateTime().nullable()();
   RealColumn get distanceMeters => real().withDefault(const Constant(0))();
 
@@ -204,9 +207,9 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
   /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加 /
-  /// 5: 移動ログを追加
+  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,6 +236,9 @@ class AppDatabase extends _$AppDatabase {
             await m.createIndex(ridePointsRideLogId);
             await m.createTable(rideStops);
             await m.createTable(rideSegmentComments);
+          }
+          if (from >= 5 && from < 6) {
+            await m.addColumn(rideLogs, rideLogs.departedAt);
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする
@@ -261,7 +267,8 @@ class AppDatabase extends _$AppDatabase {
     ];
     await batch((b) {
       for (var i = 0; i < defaults.length; i++) {
-        b.insert(maintenanceCategories, defaults[i].copyWith(sortOrder: Value(i)));
+        b.insert(
+            maintenanceCategories, defaults[i].copyWith(sortOrder: Value(i)));
       }
     });
   }

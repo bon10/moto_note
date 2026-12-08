@@ -15,7 +15,14 @@ class RideLog {
   final String id;
   final String bikeId;
   final RideStatus status;
+
+  /// 時間を数え始めた日時。走り出したと判定するまでは「記録を始める」を押した日時で、
+  /// 判定したら走り出した日時に置き換える
   final DateTime startedAt;
+
+  /// 走り出したと判定した日時。判定するまでは null。
+  /// 判定しないまま保存した移動ログと、判定を入れる前に保存した移動ログも null
+  final DateTime? departedAt;
 
   /// 保存した日時。記録中は null
   final DateTime? endedAt;
@@ -37,6 +44,7 @@ class RideLog {
     required this.bikeId,
     required this.status,
     required this.startedAt,
+    this.departedAt,
     this.endedAt,
     this.distanceMeters = 0,
     this.addedKm,
@@ -46,6 +54,9 @@ class RideLog {
   });
 
   bool get isRecording => status != RideStatus.saved;
+
+  /// 記録中で、まだ走り出していない
+  bool get isWaitingToDepart => isRecording && departedAt == null;
 
   double get distanceKm => distanceMeters / 1000;
 }

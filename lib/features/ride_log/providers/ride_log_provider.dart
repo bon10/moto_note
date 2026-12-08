@@ -125,12 +125,23 @@ class RideLogRepository {
   /// 位置の取得側から届いた出来事を、記録中の移動ログに書き込む。
   ///
   /// 距離は、直前の点からの直線距離を足していく。途切れたあとの点も、通った道は分からないが
-  /// 走ったことは確かなので、直線で結んだ距離を足す（実際より短めになる）
-  Future<void> applyEvents(String rideId, List<RideTrackerEvent> events) async {
+  /// 走ったことは確かなので、直線で結んだ距離を足す（実際より短めになる）。
+  ///
+  /// 走り出す前は、点を書き込むたびに [_findDeparture] で走り出したかを確かめる。
+  /// 走り出したら、それより前の点と停車を消し、時間をその日時から数える。
+  /// 利用者が「記録を始める」を押してからバイクで走り出すまで、自宅や店で待ったり歩いたりした分を
+  /// 時間と距離に入れないため
+  Future<void> applyEvents(
+    String rideId,
+    List<RideTrackerEvent> events, {
+    RideTrackingConfig config = RideTrackingConfig.standard,
+  }) async {
     if (events.isEmpty) return;
     await _db.transaction(() async {
       final ride = await getRide(rideId);
       if (ride == null || !ride.isRecording) return;
+      var startedAt = ride.startedAt;
+      var departedAt = ride.departedAt;
 
       final lastRow = await (_db.select(_db.ridePoints)
             ..where((t) => t.rideLogId.equals(rideId))
@@ -143,7 +154,7 @@ class RideLogRepository {
 
       for (final event in events) {
         // 記録を始める前の位置（iOS が最後に取った位置を最初に届けることがある）は使わない
-        if (event.at.isBefore(ride.startedAt)) continue;
+        if (event.at.isBefore(startedAt)) continue;
         switch (event) {
           case RidePointEvent():
             if (last != null) {
@@ -159,6 +170,14 @@ class RideLogRepository {
                   accuracy: event.accuracy,
                   afterGap: Value(event.afterGap),
                 ));
+            if (departedAt == null) {
+              final origin = await _findDeparture(rideId, event, config);
+              if (origin != null) {
+                departedAt = origin;
+                startedAt = origin;
+                distance = await _dropBeforeDeparture(rideId, origin);
+              }
+            }
           case RideStopEvent():
             if (status == RideStatus.stopped) continue;
             status = RideStatus.stopped;
@@ -178,10 +197,60 @@ class RideLogRepository {
       await (_db.update(_db.rideLogs)..where((t) => t.id.equals(rideId)))
           .write(RideLogsCompanion(
         status: Value(status),
+        startedAt: Value(startedAt),
+        departedAt: Value(departedAt),
         distanceMeters: Value(distance),
         updatedAt: Value(DateTime.now()),
       ));
     });
+  }
+
+  /// [latest] までの [RideTrackingConfig.departWithin] の間の点のうち、[latest] から
+  /// [RideTrackingConfig.departDistanceMeters] 以上離れた最も古い点を探し、その日時を返す。無ければ null。
+  ///
+  /// 進んだ距離は、点をつないだ道のりではなく [latest] との直線距離で測る。止まっている間の位置のズレは
+  /// 行ったり来たりするので、道のりで測ると止まっていても走り出したことになるため
+  Future<DateTime?> _findDeparture(
+    String rideId,
+    RidePointEvent latest,
+    RideTrackingConfig config,
+  ) async {
+    final from = latest.at.subtract(config.departWithin);
+    final rows = await (_db.select(_db.ridePoints)
+          ..where((t) =>
+              t.rideLogId.equals(rideId) &
+              t.recordedAt.isBiggerOrEqualValue(from) &
+              t.recordedAt.isSmallerThanValue(latest.at))
+          ..orderBy([(t) => OrderingTerm.asc(t.recordedAt)]))
+        .get();
+    for (final row in rows) {
+      final d = distanceMeters(
+          row.latitude, row.longitude, latest.latitude, latest.longitude);
+      if (d >= config.departDistanceMeters) return row.recordedAt;
+    }
+    return null;
+  }
+
+  /// 走り出した日時 [departedAt] より前の点と停車を消し、残った点で距離を数え直して返す
+  Future<double> _dropBeforeDeparture(
+      String rideId, DateTime departedAt) async {
+    await (_db.delete(_db.ridePoints)
+          ..where((t) =>
+              t.rideLogId.equals(rideId) &
+              t.recordedAt.isSmallerThanValue(departedAt)))
+        .go();
+    await (_db.delete(_db.rideStops)
+          ..where((t) =>
+              t.rideLogId.equals(rideId) &
+              t.startedAt.isSmallerThanValue(departedAt)))
+        .go();
+    final points = await getPoints(rideId);
+    var distance = 0.0;
+    for (var i = 1; i < points.length; i++) {
+      distance += distanceMeters(points[i - 1].latitude,
+          points[i - 1].longitude, points[i].latitude, points[i].longitude);
+    }
+    return distance;
   }
 
   Future<void> _closeOpenStops(String rideId, DateTime at) {
@@ -331,6 +400,7 @@ class RideLogRepository {
         bikeId: row.bikeId,
         status: row.status,
         startedAt: row.startedAt,
+        departedAt: row.departedAt,
         endedAt: row.endedAt,
         distanceMeters: row.distanceMeters,
         addedKm: row.addedKm,

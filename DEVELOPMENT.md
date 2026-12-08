@@ -90,7 +90,7 @@ flutter test
 | `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク（メインのバイクを含む）、バイクが 0 件のときの登録の入口 |
 | `app_lock_test.dart` | アプリのロック：開いたときの本人確認、失敗時のやり直し、裏から戻ったときにロックし直す条件（本人確認は偽物に差し替え） |
 | `records_review_test.dart` | 「記録」タブの並び順と絞り込み、ふりかえりの期間・金額・走った距離・燃費の計算 |
-| `ride_log_test.dart` | 移動ログ：距離の合算、停車と走り出し、途切れた区間、保存時に走行距離へ足す・削除時に引く、区間の感想、起動時の再開（位置の取得側は偽物に差し替え）、「記録」タブ・ふりかえり・＋ ボタンへの反映、記録中に ＋ から始めたときの確認 |
+| `ride_log_test.dart` | 移動ログ：距離の合算、停車と走り出し、記録を始めたあとの走り出しの判定、途切れた区間、保存時に走行距離へ足す・削除時に引く、区間の感想、起動時の再開（位置の取得側は偽物に差し替え）、「記録」タブ・ふりかえり・＋ ボタンへの反映、記録中に ＋ から始めたときの確認 |
 
 ウィジェットテストで drift の監視クエリを使う画面を扱うときは、`pumpAndSettle` を使わない。読み込み中の表示が残るとアニメーションが終わらず、テストがタイムアウトまで止まるため（`maintenance_screens_test.dart` の `_settle` を参照）。
 
@@ -214,12 +214,22 @@ xcrun simctl location booted set 35.6812,139.7671
 xcrun simctl location booted start --speed=15 35.6812,139.7671 35.6900,139.7000 35.7000,139.6500
 ```
 
-停車と判定するまでの時間（5 分）は、確かめるときだけ短くできる。xcodebuild でビルドするときは、`DART_DEFINES` に base64 にした値を渡す。
+次の値は、確かめるときだけ変えられる。
+
+| 値 | 意味 | 本来の値 |
+|---|---|---|
+| `RIDE_STOP_SECONDS` | 停車と判定するまでの秒数 | 300 |
+| `RIDE_DEPART_METERS` | 走り出しと判定する距離（m）。記録を始めたあと、`RIDE_DEPART_SECONDS` 秒以内にこの距離を進んだら走り出しとする | 200 |
+| `RIDE_DEPART_SECONDS` | 同上の秒数 | 60 |
+
+xcodebuild でビルドするときは、`DART_DEFINES` に、値ごとに base64 にしたものをカンマでつないで渡す。
 
 ```bash
 flutter run --dart-define=RIDE_STOP_SECONDS=30
-LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES DART_DEFINES=$(printf 'RIDE_STOP_SECONDS=30' | base64) build
+LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES DART_DEFINES=$(printf 'RIDE_STOP_SECONDS=30' | base64),$(printf 'RIDE_DEPART_METERS=100' | base64) build
 ```
+
+実機に入れるときも、`flutter build ios --release --dart-define=RIDE_DEPART_METERS=100` のように変えられる。
 
 アプリが終了されたあとの再開（「常に許可」のとき iOS がアプリを起動し直す）と、端末の再起動のあとの再開は、シミュレーターでは確かめられない。実機で確かめる。
 
@@ -232,6 +242,23 @@ LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -co
 ```bash
 (cd ios && LANG=en_US.UTF-8 pod install)
 LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+```
+
+### シミュレーター向けにビルドしたあと、実機に入れられない
+
+シミュレーター向けにビルドしたあとに実機向けにビルドすると、シミュレーター用の `sqlite3.framework` がアプリに入ったままになることがある。この場合、`xcrun devicectl device install app` が「Failed to verify code signature of …/sqlite3.framework」で失敗する。Flutter がビルドの記録（`.dart_tool/flutter_build`）を見て、sqlite3 を置き直さないため。2026-12-08 に起きた。
+
+ビルドの途中結果を消してから、ビルドし直す。
+
+```bash
+rm -rf .dart_tool/flutter_build build/ios build/native_assets/ios
+LANG=en_US.UTF-8 flutter build ios --release
+```
+
+入れる前に、sqlite3 が実機用（`platform 2`）であることを確かめる。シミュレーター用は `platform 7`。
+
+```bash
+otool -l build/ios/iphoneos/Runner.app/Frameworks/sqlite3.framework/sqlite3 | grep -A4 LC_BUILD_VERSION | grep platform
 ```
 
 ### 依存関係の問題

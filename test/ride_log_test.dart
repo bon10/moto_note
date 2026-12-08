@@ -239,6 +239,91 @@ void main() {
     });
   });
 
+  group('走り出しの判定', () {
+    Duration s(int seconds) => Duration(seconds: seconds);
+
+    test('歩く速さで動いても走り出しとせず、点はそのまま残す', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      // 1 分に約 78m（時速約 4.7km）
+      await rides.applyEvents(ride.id, [
+        for (var i = 0; i <= 5; i++)
+          point(t0.add(s(10 + i * 60)), 35.0 + i * 0.0007),
+      ]);
+      final saved = (await rides.getRide(ride.id))!;
+      expect(saved.isWaitingToDepart, isTrue);
+      expect(saved.startedAt, t0);
+      expect(await rides.getPoints(ride.id), hasLength(6));
+    });
+
+    test('1 分以内に 200m 進んだら、その動き始めを時間の始まりにし、それより前の点と停車を捨てる', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      // 自宅で待つ → 停車 → 歩いてバイクへ
+      await rides.applyEvents(ride.id, [
+        point(t0.add(s(10)), 35.0),
+        RideStopEvent(at: t0.add(s(10)), latitude: 35.0, longitude: 139.0),
+        RideResumeEvent(t0.add(s(3600))),
+        point(t0.add(s(3600)), 35.0005),
+        point(t0.add(s(3660)), 35.0012),
+      ]);
+      expect((await rides.getRide(ride.id))!.isWaitingToDepart, isTrue);
+
+      // バイクで走り出す。20 秒ごとに約 111m
+      final departAt = t0.add(s(3720));
+      await rides.applyEvents(ride.id, [
+        point(departAt, 35.0013),
+        point(t0.add(s(3740)), 35.0023),
+        point(t0.add(s(3760)), 35.0033),
+      ]);
+
+      final saved = (await rides.getRide(ride.id))!;
+      expect(saved.isWaitingToDepart, isFalse);
+      expect(saved.departedAt, departAt);
+      expect(saved.startedAt, departAt);
+      expect(saved.status, RideStatus.moving);
+      expect(saved.distanceMeters, closeTo(222.4, 1));
+      final points = await rides.getPoints(ride.id);
+      expect(points.map((p) => p.recordedAt), [
+        departAt,
+        t0.add(s(3740)),
+        t0.add(s(3760)),
+      ]);
+      expect(await rides.getStops(ride.id), isEmpty);
+    });
+
+    test('走り出したあとの停車は捨てない', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      await rides.applyEvents(ride.id, [
+        point(t0.add(s(10)), 35.0),
+        point(t0.add(s(30)), 35.001),
+        point(t0.add(s(50)), 35.002),
+        RideStopEvent(at: t0.add(s(50)), latitude: 35.002, longitude: 139.0),
+        RideResumeEvent(t0.add(s(1000))),
+        point(t0.add(s(1000)), 35.003),
+      ]);
+      final saved = (await rides.getRide(ride.id))!;
+      expect(saved.departedAt, t0.add(s(10)));
+      expect(await rides.getStops(ride.id), hasLength(1));
+      expect(await rides.getPoints(ride.id), hasLength(4));
+    });
+
+    test('走り出さないまま保存しても、点と停車はそのまま残し、距離を足す', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      await rides.applyEvents(ride.id, [
+        point(t0.add(s(10)), 35.0),
+        RideStopEvent(at: t0.add(s(10)), latitude: 35.0, longitude: 139.0),
+        RideResumeEvent(t0.add(s(600))),
+        for (var i = 1; i <= 20; i++)
+          point(t0.add(s(600 + i * 60)), 35.0 + i * 0.0007),
+      ]);
+      final saved =
+          await rides.saveRide(ride.id, now: t0.add(const Duration(hours: 1)));
+      expect(saved.departedAt, isNull);
+      expect(saved.startedAt, t0);
+      expect(await rides.getStops(ride.id), hasLength(1));
+      expect(saved.addedKm, 2);
+    });
+  });
+
   group('computeDurations', () {
     test('停車していた時間を合計から引いて、走っていた時間を求める', () {
       final ride = RideLog(
@@ -440,8 +525,8 @@ void main() {
       child: MaterialApp.router(routerConfig: container.read(routerProvider)),
     ));
     await _settle(tester);
-    // ホームの上部に記録中のお知らせを出す
-    expect(find.text('移動ログを記録中（走行中）'), findsOneWidget);
+    // ホームの上部に記録中のお知らせを出す。まだ走り出していないので出発準備中
+    expect(find.text('移動ログを記録中（出発準備中）'), findsOneWidget);
 
     await tester.tap(find.byTooltip('記録する'));
     await _settle(tester);
