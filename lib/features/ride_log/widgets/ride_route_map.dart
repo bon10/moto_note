@@ -4,11 +4,18 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../models/ride_log.dart';
 
-/// 地理院タイル（標準地図）。無料・申請不要で、出典として「国土地理院」と
+/// 地理院タイル（淡色地図）。無料・申請不要で、出典として「国土地理院」と
 /// 地理院タイル一覧へのリンクを示せば、アプリ上でリアルタイムに読み込んで使える
 /// （https://maps.gsi.go.jp/development/ichiran.html 「1. 基本測量成果」の「ご利用について」）。
-/// 範囲は日本とその周辺で、ズームレベルは 5〜18
-const _gsiTileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png';
+/// 範囲は日本とその周辺で、ズームレベルは 5〜18。
+///
+/// 標準地図ではなく淡色地図を使うのは、標準地図は建物や地名が濃い色で細かく描かれ、
+/// 経路の線が埋もれて見づらかったため（2026-12-08 に実機で試したとき）
+const _gsiTileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
+
+/// 経路の線の色。画面の色合い（ライト・ダーク）に合わせると、ダークモードでは薄い水色になり、
+/// 明るい地図の上で目立たなかったため、どちらでも同じ濃い青にする
+const _routeColor = Color(0xFF1565C0);
 final _gsiListUrl =
     Uri.parse('https://maps.gsi.go.jp/development/ichiran.html');
 
@@ -72,7 +79,6 @@ class _RideRouteMapState extends State<RideRouteMap> {
     final points = widget.points;
     final stops = widget.stops;
     final highlight = widget.highlight;
-    final scheme = Theme.of(context).colorScheme;
     final coords = [for (final p in points) LatLng(p.latitude, p.longitude)];
 
     final solid = <List<LatLng>>[[]];
@@ -133,7 +139,7 @@ class _RideRouteMapState extends State<RideRouteMap> {
             Polyline(
               points: line,
               strokeWidth: 4,
-              color: scheme.primary.withValues(alpha: 0.7),
+              color: _routeColor.withValues(alpha: 0.7),
               pattern: StrokePattern.dashed(segments: const [10, 8]),
             ),
           for (final line in solid)
@@ -141,7 +147,7 @@ class _RideRouteMapState extends State<RideRouteMap> {
               Polyline(
                 points: line,
                 strokeWidth: 5,
-                color: scheme.primary,
+                color: _routeColor,
                 borderStrokeWidth: 1.5,
                 borderColor: Colors.white,
               ),

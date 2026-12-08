@@ -73,3 +73,11 @@ String formatRideDuration(Duration d) {
 /// 「12.3 km」のように表す
 String formatRideDistance(double meters) =>
     '${(meters / 1000).toStringAsFixed(1)} km';
+
+/// 走行中の平均速度を「22 km/h」のように表す。停車していた時間は含めない。
+/// 走行時間が 0 のときは速度を求められないため「—」を返す
+String formatAverageSpeed(double meters, Duration moving) {
+  if (moving.inSeconds <= 0) return '—';
+  final kmh = meters / moving.inSeconds * 3.6;
+  return '${kmh.round()} km/h';
+}
