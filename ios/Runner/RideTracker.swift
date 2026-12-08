@@ -9,9 +9,8 @@ import UIKit
 /// そのとき画面（Flutter）は立ち上がらないことがあるため、ネイティブだけで記録を続けられるようにしている。
 ///
 /// - 走行中：GPS で距離ごとに位置を取る。同じ場所に一定時間とどまったら停車とする
-/// - 停車中（常に許可）：電池を減らさないよう GPS を止め、停車した地点のまわりの範囲から出るのを iOS に見張らせる
-/// - 停車中（使用中のみ許可）：範囲の見張りは「常に許可」でないと使えないため、精度を落として位置を取り続ける。
-///   位置の取得を止めるとアプリが一時停止し、走り出しても再開できないため
+/// - 停車中：電池を減らさないよう精度を落として位置を取り続け、停車した地点から離れたら走行に戻す。
+///   「常に許可」のときは、停車した地点のまわりの範囲から出るのも iOS に見張らせる（enterStoppedMode）
 final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandler {
   static let shared = RideTracker()
 
@@ -336,17 +335,20 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
   private func enterStoppedMode() {
     stopCheckTimer?.invalidate()
     stopCheckTimer = nil
+    // 停車中も位置を粗く取り続け、停車した地点から離れた位置が届いた時点で走行に戻す（handle）。
+    // 範囲を出たことの知らせ（didExitRegion）だけに頼ると、シミュレーターで走り出してから約 35 秒
+    // 届かず、その間の経路が残らなかったため。知らせがいつ届くかは Apple の資料に記載が無い。
+    // 精度を落として、停車中の電池の消費を抑える
+    manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    manager.distanceFilter = config.resumeRadius / 2
+    manager.startUpdatingLocation()
+    // iOS がアプリを終了させた場合でも、範囲を出たときに起動し直してもらうために残す
     if hasAlways, let anchor {
-      manager.stopUpdatingLocation()
       let region = CLCircularRegion(
         center: anchor.location, radius: config.resumeRadius, identifier: Self.stopRegionId)
       region.notifyOnExit = true
       region.notifyOnEntry = false
       manager.startMonitoring(for: region)
-    } else {
-      manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-      manager.distanceFilter = config.resumeRadius / 2
-      manager.startUpdatingLocation()
     }
   }
 
