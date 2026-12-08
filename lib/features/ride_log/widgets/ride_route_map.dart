@@ -53,10 +53,16 @@ class _RideRouteMapState extends State<RideRouteMap> {
   final _controller = MapController();
   bool _ready = false;
 
+  /// 経路全体が収まる範囲に地図を合わせたか。
+  /// 保存した移動ログの画面は、地図を作った時点では点の読み込みが終わっておらず、
+  /// 最初に表示する範囲（日本全体）のまま残っていたため、点が届いたあとで一度だけ合わせる
+  bool _fitted = false;
+
   @override
   void didUpdateWidget(RideRouteMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     final points = widget.points;
+    if (_ready) _fitToRoute();
     if (widget.follow &&
         _ready &&
         points.isNotEmpty &&
@@ -67,6 +73,27 @@ class _RideRouteMapState extends State<RideRouteMap> {
       _controller.move(LatLng(last.latitude, last.longitude), zoom);
     }
   }
+
+  @override
+  void initState() {
+    super.initState();
+    // 地図を作る時点で点がそろっていれば、最初に表示する範囲（initialCameraFit）で合わせる
+    _fitted = !widget.follow && widget.points.length >= 2;
+  }
+
+  /// 記録中の画面（follow）は最後の点を追うため、合わせない
+  void _fitToRoute() {
+    final points = widget.points;
+    if (widget.follow || _fitted || points.length < 2) return;
+    _fitted = true;
+    _controller.fitCamera(_routeFit(points));
+  }
+
+  static CameraFit _routeFit(List<RidePoint> points) => CameraFit.coordinates(
+        coordinates: [for (final p in points) LatLng(p.latitude, p.longitude)],
+        padding: const EdgeInsets.all(32),
+        maxZoom: 17,
+      );
 
   @override
   void dispose() {
@@ -100,16 +127,16 @@ class _RideRouteMapState extends State<RideRouteMap> {
                 coords[i],
           ];
 
-    // 最初に表示する範囲。点が無ければ日本全体を出す
-    void onReady() => _ready = true;
+    // 最初に表示する範囲。点が無ければ日本全体を出し、点が届いたら _fitToRoute で経路に合わせる
+    void onReady() {
+      _ready = true;
+      _fitToRoute();
+    }
+
     final options = coords.length >= 2 && !widget.follow
         ? MapOptions(
             onMapReady: onReady,
-            initialCameraFit: CameraFit.coordinates(
-              coordinates: coords,
-              padding: const EdgeInsets.all(32),
-              maxZoom: 17,
-            ),
+            initialCameraFit: _routeFit(points),
             minZoom: 5,
             maxZoom: 18,
             interactionOptions: _interaction,
