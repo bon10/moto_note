@@ -83,3 +83,29 @@ List<RecordEntry> mergeRecords({
   });
   return entries;
 }
+
+/// 移動ログを走った日に、同じバイクで付けたメンテナンス記録と給油記録を、日付の古い順に返す。
+///
+/// 給油とメンテナンスの記録は日付しか持たず時刻が無いため、走っていた時間の中で付けたかは
+/// 見分けられない。そのため走った日（日をまたいだときはその間の全部の日）で見分ける。
+/// 家に帰ってから入力しても、日付を走った日にしていれば出る。
+/// 同じ日に移動ログが何本もあると、どの移動ログにも同じ記録が出る
+List<RecordEntry> recordsOnRideDays({
+  required RideLog ride,
+  required List<MaintenanceRecord> maintenance,
+  required List<FuelRecord> fuel,
+}) {
+  DateTime day(DateTime t) => DateTime(t.year, t.month, t.day);
+  final first = day(ride.startedAt);
+  final last = day(ride.endedAt ?? ride.startedAt);
+  bool onRideDays(DateTime date) {
+    final d = day(date);
+    return !d.isBefore(first) && !d.isAfter(last);
+  }
+
+  return mergeRecords(maintenance: maintenance, fuel: fuel, bikeId: ride.bikeId)
+      .where((e) => onRideDays(e.date))
+      .toList()
+      .reversed
+      .toList();
+}
