@@ -128,6 +128,9 @@ class _RideCommentScreenState extends ConsumerState<RideCommentScreen> {
       body: points == null || range == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              // iOS の数字キーボードと複数行の入力欄には閉じるキーが無いため、スクロールで閉じる。
+              // 入力欄の外をタップして閉じる方式にしないのは、ボタンなどの押し間違いを避けるため
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
                 SizedBox(
                   height: 300,

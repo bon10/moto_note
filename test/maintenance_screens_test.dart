@@ -92,6 +92,18 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'パーツ名 *'), 'マフラー');
     await tester.enterText(find.widgetWithText(TextFormField, '走行距離'), '9500');
 
+    // 画面をスクロールすると、入力欄から外れてキーボードが閉じる。
+    // 入力欄が画面に収まるとスクロールしないため、一時的に画面を低くする
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.view.physicalSize = const Size(800, 600);
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.drag(find.byType(ListView), const Offset(0, 200));
+    tester.view.physicalSize = const Size(800, 2000);
+    await _settle(tester);
+
     // セルフにするとショップ名が消え、費用の見出しが変わる
     await tester.tap(find.text('セルフ'));
     await _settle(tester);

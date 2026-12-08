@@ -112,6 +112,9 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
           : Form(
               key: _formKey,
               child: ListView(
+                // iOS の数字キーボードと複数行の入力欄には閉じるキーが無いため、スクロールで閉じる。
+                // 入力欄の外をタップして閉じる方式にしないのは、ボタンなどの押し間違いを避けるため
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 children: [
                   DropdownButtonFormField<String>(
