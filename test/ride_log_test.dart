@@ -544,6 +544,11 @@ void main() {
     container.dispose();
     await tester.pump(const Duration(seconds: 1));
   });
+
+  test('平均速度は停車を除いた走行時間で求め、走行時間が 0 なら「—」', () {
+    expect(formatAverageSpeed(11000, const Duration(minutes: 30)), '22 km/h');
+    expect(formatAverageSpeed(0, Duration.zero), '—');
+  });
 }
 
 /// drift の監視クエリは実際の非同期処理で結果を返すため、fake async の外で少し待ってから描画する

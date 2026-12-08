@@ -4,6 +4,7 @@ import 'package:moto_note/features/records/record_entry.dart';
 import 'package:moto_note/features/statistics/review_summary.dart';
 import 'package:moto_note/models/fuel_record.dart';
 import 'package:moto_note/models/maintenance_record.dart';
+import 'package:moto_note/models/ride_log.dart';
 
 FuelRecord fuel(String bikeId, DateTime date, int mileage, double liters,
     {int? cost, bool full = true, DateTime? createdAt}) {
@@ -35,6 +36,47 @@ MaintenanceRecord maintenance(String bikeId, DateTime date,
 }
 
 void main() {
+  group('移動ログを走った日の記録', () {
+    RideLog ride(DateTime start, DateTime end) => RideLog(
+          id: 'r',
+          bikeId: 'a',
+          status: RideStatus.saved,
+          startedAt: start,
+          endedAt: end,
+          distanceMeters: 1000,
+          createdAt: start,
+          updatedAt: end,
+        );
+
+    test('同じバイクで走った日に付けた記録だけを、日付の古い順に出す', () {
+      final r = ride(DateTime(2026, 12, 8, 9), DateTime(2026, 12, 8, 17));
+      final sameDay = fuel('a', DateTime(2026, 12, 8), 1000, 10);
+      final sameDayM = maintenance('a', DateTime(2026, 12, 8),
+          createdAt: DateTime(2026, 12, 8, 20));
+      final otherBike = fuel('b', DateTime(2026, 12, 8), 500, 8);
+      final nextDay = fuel('a', DateTime(2026, 12, 9), 1100, 9);
+      final entries = recordsOnRideDays(
+          ride: r,
+          maintenance: [sameDayM],
+          fuel: [nextDay, otherBike, sameDay]);
+      expect(entries, hasLength(2));
+      expect((entries.first as FuelEntry).record, sameDay);
+      expect((entries.last as MaintenanceEntry).record, sameDayM);
+    });
+
+    test('日をまたいだ移動ログは、またいだ日の記録も出す', () {
+      final r = ride(DateTime(2026, 12, 8, 23), DateTime(2026, 12, 9, 1));
+      final entries = recordsOnRideDays(ride: r, maintenance: [], fuel: [
+        fuel('a', DateTime(2026, 12, 7), 900, 10),
+        fuel('a', DateTime(2026, 12, 8), 1000, 10),
+        fuel('a', DateTime(2026, 12, 9), 1100, 10),
+        fuel('a', DateTime(2026, 12, 10), 1200, 10),
+      ]);
+      expect(entries.map((e) => e.date),
+          [DateTime(2026, 12, 8), DateTime(2026, 12, 9)]);
+    });
+  });
+
   group('mergeRecords', () {
     final m1 = maintenance('a', DateTime(2026, 11, 28));
     final f1 = fuel('a', DateTime(2026, 12, 1), 1000, 10);

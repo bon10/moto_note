@@ -6,6 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../models/ride_log.dart';
 import '../../bikes/providers/bike_provider.dart';
+import '../../fuel/providers/fuel_provider.dart';
+import '../../fuel/widgets/fuel_record_tile.dart';
+import '../../maintenance/providers/maintenance_provider.dart';
+import '../../maintenance/widgets/maintenance_record_tile.dart';
+import '../../records/record_entry.dart';
 import '../providers/ride_log_provider.dart';
 import '../ride_actions.dart';
 import '../ride_math.dart';
@@ -238,8 +243,15 @@ class _SavedView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final comments = ref.watch(rideCommentsProvider(ride.id)).value ?? [];
-    final dateFormat = DateFormat('yyyy年M月d日 H:mm');
     final timeFormat = DateFormat('H:mm');
+    final categories = ref.watch(maintenanceCategoriesProvider).value ?? [];
+    final categoriesById = {for (final c in categories) c.id: c};
+    final dayRecords = recordsOnRideDays(
+      ride: ride,
+      maintenance:
+          ref.watch(maintenanceRecordsProvider(ride.bikeId)).value ?? [],
+      fuel: ref.watch(allFuelRecordsProvider).value ?? [],
+    );
     final hasGap = points.any((p) => p.afterGap);
 
     return ListView(
@@ -249,21 +261,48 @@ class _SavedView extends ConsumerWidget {
           height: 320,
           child: RideRouteMap(points: points, stops: stops),
         ),
-        ListTile(
-          title: Text(dateFormat.format(ride.startedAt)),
-          subtitle: Text([
-            if (bikeName != null) bikeName!,
-            if (ride.endedAt != null) '${timeFormat.format(ride.endedAt!)} まで',
-          ].join('・')),
-          trailing: Text(formatRideDistance(ride.distanceMeters),
-              style: theme.textTheme.headlineSmall),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(bikeName ?? '',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ),
+              Text(formatRideDistance(ride.distanceMeters),
+                  style: theme.textTheme.headlineSmall),
+            ],
+          ),
         ),
-        _DurationRow(durations: durations),
-        if ((ride.addedKm ?? 0) > 0)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _EndpointRow(color: Colors.green, time: ride.startedAt),
+              if (ride.endedAt != null) ...[
+                const SizedBox(height: 4),
+                _EndpointRow(color: Colors.red, time: ride.endedAt!),
+              ],
+            ],
+          ),
+        ),
+        _SummaryRow(durations: durations, distanceMeters: ride.distanceMeters),
+        if (stops.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('バイクの走行距離に ${ride.addedKm} km を足しました',
-                style: theme.textTheme.bodySmall),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Row(
+              children: [
+                Icon(Icons.local_parking,
+                    size: 18, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text(
+                    '停車 ${stops.length} 回・計 ${formatRideDuration(durations.stopped)}'),
+              ],
+            ),
           ),
         if (hasGap)
           Padding(
@@ -273,6 +312,23 @@ class _SavedView extends ConsumerWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
+        if (dayRecords.isNotEmpty) ...[
+          const Divider(height: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('この日の記録', style: theme.textTheme.titleMedium),
+          ),
+          for (final entry in dayRecords)
+            switch (entry) {
+              MaintenanceEntry(:final record) => MaintenanceRecordTile(
+                  record: record,
+                  category: categoriesById[record.categoryId],
+                ),
+              FuelEntry(:final record) =>
+                FuelRecordTile(record: record, showKind: true),
+              RideLogEntry() => const SizedBox.shrink(),
+            },
+        ],
         const Divider(height: 32),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -305,6 +361,64 @@ class _SavedView extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 出発・到着の日時を、地図の旗と同じ色の点を付けて出す。緑が出発、赤が到着
+class _EndpointRow extends StatelessWidget {
+  final Color color;
+  final DateTime time;
+
+  const _EndpointRow({required this.color, required this.time});
+
+  @override
+  Widget build(BuildContext context) {
+    const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+    final date = DateFormat('M月d日').format(time);
+    final clock = DateFormat('H:mm').format(time);
+    return Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Text('$date（${weekdays[time.weekday - 1]}）$clock',
+            style: Theme.of(context).textTheme.bodyLarge),
+      ],
+    );
+  }
+}
+
+/// 保存した移動ログの合計・走行の時間と平均速度
+class _SummaryRow extends StatelessWidget {
+  final RideDurations durations;
+  final double distanceMeters;
+
+  const _SummaryRow({required this.durations, required this.distanceMeters});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget item(String label, String value) => Expanded(
+          child: Column(
+            children: [
+              Text(label, style: theme.textTheme.bodySmall),
+              Text(value, style: theme.textTheme.titleMedium),
+            ],
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          item('合計', formatRideDuration(durations.total)),
+          item('走行', formatRideDuration(durations.moving)),
+          item('平均速度', formatAverageSpeed(distanceMeters, durations.moving)),
+        ],
+      ),
     );
   }
 }
