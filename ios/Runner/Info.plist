@@ -30,6 +30,10 @@
 	<string>バイクの写真を撮影して登録するためにカメラを使用します</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>アプリのロックを解除するときの本人確認に Face ID を使用します</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>移動ログの記録中にアプリが終了されても、記録を続けるために位置情報を使用します。位置情報は端末の外に送りません</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>移動ログで走った経路と距離を記録するために位置情報を使用します。位置情報は端末の外に送りません</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>バイクの写真を写真ライブラリから選んで登録するために使用します</string>
 	<key>UIApplicationSceneManifest</key>
@@ -55,6 +59,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

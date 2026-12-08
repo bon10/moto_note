@@ -47,12 +47,18 @@ class RecordUsageRepository {
         .map((row) => row.read(fuelCount) ?? 0)
         .getSingle();
 
+    final rideCount = _db.rideLogs.id.count();
+    final ride = await (_db.selectOnly(_db.rideLogs)
+          ..addColumns([rideCount])
+          ..where(_db.rideLogs.createdAt.isBiggerOrEqualValue(since)))
+        .map((row) => row.read(rideCount) ?? 0)
+        .getSingle();
+
     return RecordUsage(
       recentCounts: {
         RecordKind.maintenance: maintenance,
         RecordKind.fuel: fuel,
-        // 移動ログは未実装
-        RecordKind.rideLog: 0,
+        RecordKind.rideLog: ride,
       },
       defaultBikeId: await _defaultBikeId(mainBikeId),
     );
@@ -80,12 +86,19 @@ class RecordUsageRepository {
           ..limit(1))
         .getSingleOrNull();
 
-    if (lastMaintenance != null || lastFuel != null) {
-      if (lastFuel == null) return lastMaintenance!.bikeId;
-      if (lastMaintenance == null) return lastFuel.bikeId;
-      return lastFuel.createdAt.isAfter(lastMaintenance.createdAt)
-          ? lastFuel.bikeId
-          : lastMaintenance.bikeId;
+    final lastRide = await (_db.select(_db.rideLogs)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          ..limit(1))
+        .getSingleOrNull();
+
+    final latest = <(DateTime, String)>[
+      if (lastMaintenance != null)
+        (lastMaintenance.createdAt, lastMaintenance.bikeId),
+      if (lastFuel != null) (lastFuel.createdAt, lastFuel.bikeId),
+      if (lastRide != null) (lastRide.createdAt, lastRide.bikeId),
+    ];
+    if (latest.isNotEmpty) {
+      return latest.reduce((a, b) => b.$1.isAfter(a.$1) ? b : a).$2;
     }
 
     final lastBike = await (_db.select(_db.bikes)

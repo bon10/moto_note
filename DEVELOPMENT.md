@@ -29,7 +29,11 @@ moto_note/
 │   │   │   ├── reminder.dart         # 次回メンテナンス時期の計算
 │   │   │   └── reminder_scheduler.dart # 通知の予約・表示
 │   │   ├── onboarding/               # バイクが 0 件のときのバイク登録の入口
-│   │   ├── records/                  # 「記録」タブ（メンテナンスと給油の記録の一覧）
+│   │   ├── records/                  # 「記録」タブ（メンテナンス・給油の記録と移動ログの一覧）
+│   │   ├── ride_log/                 # 移動ログ
+│   │   │   ├── ride_tracker.dart     # 位置を取る iOS のネイティブコードとのやりとり
+│   │   │   ├── ride_recorder.dart    # 記録の開始・保存と、ネイティブ側にたまった位置の DB への移し替え
+│   │   │   └── ride_math.dart        # 距離と、合計・走行・停車の時間の計算
 │   │   ├── shell/                    # 下部メニューと ＋ ボタン（記録の種類の並び順を含む）
 │   │   ├── statistics/               # ふりかえり（旧称：集計）。期間ごとの金額・距離・燃費の計算を含む
 │   │   └── settings/
@@ -47,6 +51,10 @@ moto_note/
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
+- **移動ログ**：記録データと同じ SQLite に保存する。移動ログ本体（`ride_logs`）・位置（`ride_points`）・停車（`ride_stops`）・区間の感想（`ride_segment_comments`）の 4 つのテーブルに分ける。区間の感想を分けているのは、メンテナンス記録の感想と同じく、データを渡すときに感想だけを除けるようにするため
+  - 記録中の位置は、まず iOS のネイティブコード（`ios/Runner/RideTracker.swift`）がアプリ専用フォルダの `Library/Application Support/ride_events.jsonl` にためる。アプリはこれを取り出して DB に移し、取り出した分はファイルから消す。iOS が位置の変化でアプリを起動し直したとき、画面（Flutter）が立ち上がらないまま動くことがあるため、ネイティブだけで記録を続けられるようにしている
+  - 記録中かどうか・停車中かどうかなどのネイティブ側の状態は、アプリが終了されても残るよう `UserDefaults`（キーは `rideTracker.` で始まる）に置く
+  - 位置情報の「常に許可」を一度尋ねたかを `shared_preferences` のキー `rideAlwaysAsked` に保存する。iOS では「常に許可」を 1 回しか尋ねられないため、説明の画面も 1 回だけ出す
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
 
 ## テーブルを変更したとき
@@ -82,6 +90,7 @@ flutter test
 | `record_menu_test.dart` | ＋ ボタンのメニューの並び順、直近の件数と最初に選ぶバイク（メインのバイクを含む）、バイクが 0 件のときの登録の入口 |
 | `app_lock_test.dart` | アプリのロック：開いたときの本人確認、失敗時のやり直し、裏から戻ったときにロックし直す条件（本人確認は偽物に差し替え） |
 | `records_review_test.dart` | 「記録」タブの並び順と絞り込み、ふりかえりの期間・金額・走った距離・燃費の計算 |
+| `ride_log_test.dart` | 移動ログ：距離の合算、停車と走り出し、記録を始めたあとの走り出しの判定、途切れた区間、保存時に走行距離へ足す・削除時に引く、区間の感想、起動時の再開（位置の取得側は偽物に差し替え）、「記録」タブ・ふりかえり・＋ ボタンへの反映、記録中に ＋ から始めたときの確認 |
 
 ウィジェットテストで drift の監視クエリを使う画面を扱うときは、`pumpAndSettle` を使わない。読み込み中の表示が残るとアニメーションが終わらず、テストがタイムアウトまで止まるため（`maintenance_screens_test.dart` の `_settle` を参照）。
 
@@ -106,6 +115,49 @@ flutter build apk --release
 
 # iOS
 flutter build ios --release
+```
+
+## iPhone 実機に入れるとき
+
+**`flutter install` は使わない。** 端末に古い版が入っていると、`flutter install` は新しい版を入れる前に古い版をアンインストールする（Flutter の `flutter_tools/lib/src/commands/install.dart` の `installApp`。止めるオプションは無い）。本アプリはバイク・記録・写真を端末の中にしか保存しないため、アンインストールすると利用者のデータがすべて消え、取り戻せない。2026-12-08 に、実際にこれで実機のデータを消した。
+
+実機に入れるときは、毎回次の 4 つを順に行う。
+
+1. 端末の ID を調べる
+
+   ```bash
+   flutter devices
+   ```
+
+2. 入れる前に、端末のデータを Mac に取り出しておく。`<端末ID>` は 1 で調べた ID
+
+   ```bash
+   DEST=~/motonote-backup/$(date +%Y%m%d-%H%M%S)
+   mkdir -p "$DEST"
+   xcrun devicectl device copy from --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote --source Documents --destination "$DEST"
+   ```
+
+   `$DEST` に `moto_note.sqlite` と `bike_images` が入ったことを `ls -R "$DEST"` で確かめてから次へ進む。入っていなければ、入れるのをやめる。
+
+3. ビルドして、上書きで入れる
+
+   ```bash
+   LANG=en_US.UTF-8 flutter build ios --release
+   xcrun devicectl device install app --device <端末ID> build/ios/iphoneos/Runner.app
+   ```
+
+4. データが残っていることを確かめる。`moto_note.sqlite` の大きさが、2 で取り出したものと同じであればよい
+
+   ```bash
+   xcrun devicectl device info files --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote | grep moto_note.sqlite
+   ```
+
+`xcrun devicectl device install app` がアプリのデータを残すことは、Apple の文書では確かめられていない。2026-12-08 に実機（iOS 27.2.1）で上書きして入れ、入れる前と後で `moto_note.sqlite` と `bike_images` の写真が完全に同じであることは確かめた。それでも Xcode や iOS が変わると動きが変わるかもしれないので、2 は毎回行う。
+
+データが消えたときは、2 で取り出したファイルを端末に戻す。2 のコマンドは、`Documents` の中身を `$DEST` の直下に置く。戻すコマンドはまだ実行して確かめていないため、戻したあとにアプリを開き、バイクと記録が出ることを確かめる
+
+```bash
+xcrun devicectl device copy to --device <端末ID> --domain-type appDataContainer --domain-identifier com.bon10.motonote --source "$DEST" --destination Documents
 ```
 
 ## アプリアイコンを変えたとき
@@ -151,7 +203,63 @@ git checkout ios/Runner.xcodeproj/project.pbxproj ios/Runner/Assets.xcassets/App
 rm ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-{50x50,57x57,72x72}@{1,2}x.png
 ```
 
+## iOS シミュレーターで移動ログを確かめる
+
+シミュレーターは実際には動かないので、位置を模擬する。
+
+```bash
+# 1 か所に置く（停車の確認）
+xcrun simctl location booted set 35.6812,139.7671
+# 2 点以上を結んだ道を、指定した速さ（m/秒）で動かす（走行の確認）
+xcrun simctl location booted start --speed=15 35.6812,139.7671 35.6900,139.7000 35.7000,139.6500
+```
+
+次の値は、確かめるときだけ変えられる。
+
+| 値 | 意味 | 本来の値 |
+|---|---|---|
+| `RIDE_STOP_SECONDS` | 停車と判定するまでの秒数 | 300 |
+| `RIDE_DEPART_METERS` | 走り出しと判定する距離（m）。記録を始めたあと、`RIDE_DEPART_SECONDS` 秒以内にこの距離を進んだら走り出しとする | 200 |
+| `RIDE_DEPART_SECONDS` | 同上の秒数 | 60 |
+
+xcodebuild でビルドするときは、`DART_DEFINES` に、値ごとに base64 にしたものをカンマでつないで渡す。
+
+```bash
+flutter run --dart-define=RIDE_STOP_SECONDS=30
+LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES DART_DEFINES=$(printf 'RIDE_STOP_SECONDS=30' | base64),$(printf 'RIDE_DEPART_METERS=100' | base64) build
+```
+
+実機に入れるときも、`flutter build ios --release --dart-define=RIDE_DEPART_METERS=100` のように変えられる。
+
+アプリが終了されたあとの再開（「常に許可」のとき iOS がアプリを起動し直す）と、端末の再起動のあとの再開は、シミュレーターでは確かめられない。実機で確かめる。
+
 ## トラブルシューティング
+
+### iOS シミュレーターでのビルド
+
+`flutter run` や `flutter build ios --simulator` が「does not contain architectures」で失敗するときは、xcodebuild でビルドする。`pod install` は `LANG` を UTF-8 にしないと失敗することがある。
+
+```bash
+(cd ios && LANG=en_US.UTF-8 pod install)
+LANG=en_US.UTF-8 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -derivedDataPath build/sim_dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+```
+
+### シミュレーター向けにビルドしたあと、実機に入れられない
+
+シミュレーター向けにビルドしたあとに実機向けにビルドすると、シミュレーター用の `sqlite3.framework` がアプリに入ったままになることがある。この場合、`xcrun devicectl device install app` が「Failed to verify code signature of …/sqlite3.framework」で失敗する。Flutter がビルドの記録（`.dart_tool/flutter_build`）を見て、sqlite3 を置き直さないため。2026-12-08 に起きた。
+
+ビルドの途中結果を消してから、ビルドし直す。
+
+```bash
+rm -rf .dart_tool/flutter_build build/ios build/native_assets/ios
+LANG=en_US.UTF-8 flutter build ios --release
+```
+
+入れる前に、sqlite3 が実機用（`platform 2`）であることを確かめる。シミュレーター用は `platform 7`。
+
+```bash
+otool -l build/ios/iphoneos/Runner.app/Frameworks/sqlite3.framework/sqlite3 | grep -A4 LC_BUILD_VERSION | grep platform
+```
 
 ### 依存関係の問題
 

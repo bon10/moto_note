@@ -7,6 +7,7 @@ import 'core/services/image_store.dart';
 import 'core/services/notification_service.dart';
 import 'core/router/app_router.dart';
 import 'features/app_lock/app_lock_gate.dart';
+import 'features/ride_log/ride_recorder.dart';
 import 'shared/themes/app_theme.dart';
 
 void main() async {
@@ -26,6 +27,9 @@ void main() async {
       child: MyApp(),
     ),
   );
+
+  // 通知の許可は画面を出してから尋ねる。答えを待つと、その間アプリの画面が出ない
+  unawaited(NotificationService.instance.requestPermissions());
 }
 
 class MyApp extends ConsumerStatefulWidget {
@@ -37,10 +41,16 @@ class MyApp extends ConsumerStatefulWidget {
 
 class _MyAppState extends ConsumerState<MyApp> {
   StreamSubscription<String>? _notificationTaps;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // 移動ログの記録中なら位置の取得を続け、アプリが閉じている間にたまった位置を DB に移す
+    final rideRecorder = ref.read(rideRecorderProvider);
+    rideRecorder.restore();
+    _lifecycle = AppLifecycleListener(onResume: rideRecorder.sync);
+
     // 通知をタップしたら、通知に入れておいた画面を今の画面の上に開く。戻るとタップ前の画面に戻れる
     final notifications = NotificationService.instance;
     _notificationTaps = notifications.tappedPayloads.listen(_openFromNotification);
@@ -55,6 +65,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   void dispose() {
     _notificationTaps?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 

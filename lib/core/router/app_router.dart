@@ -12,6 +12,9 @@ import '../../features/maintenance/screens/maintenance_detail_screen.dart';
 import '../../features/maintenance/screens/maintenance_form_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/records/screens/record_list_screen.dart';
+import '../../features/ride_log/screens/ride_comment_screen.dart';
+import '../../features/ride_log/screens/ride_detail_screen.dart';
+import '../../features/ride_log/screens/ride_start_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/statistics/screens/statistics_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
@@ -169,6 +172,34 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/fuel/:recordId/edit',
         builder: (context, state) =>
             FuelFormScreen(recordId: state.pathParameters['recordId']!),
+      ),
+
+      // 移動ログ（/rides/new と /rides/:rideId/comments/new を先に置く理由はバイク関連と同じ）
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/rides/new',
+        builder: (context, state) =>
+            RideStartScreen(bikeId: state.uri.queryParameters['bikeId']),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/rides/:rideId',
+        builder: (context, state) =>
+            RideDetailScreen(rideId: state.pathParameters['rideId']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/rides/:rideId/comments/new',
+        builder: (context, state) =>
+            RideCommentScreen(rideId: state.pathParameters['rideId']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/rides/:rideId/comments/:commentId',
+        builder: (context, state) => RideCommentScreen(
+          rideId: state.pathParameters['rideId']!,
+          commentId: state.pathParameters['commentId'],
+        ),
       ),
 
       // 設定

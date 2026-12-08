@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import '../../models/maintenance_record.dart';
+import '../../models/ride_log.dart';
 
 part 'app_database.g.dart';
 
@@ -69,8 +70,8 @@ class MaintenanceRecords extends Table {
 /// 記録本体と分けているのは、バイクを譲渡するときに感想だけを除いて渡すため
 @DataClassName('MaintenanceCommentRow')
 class MaintenanceComments extends Table {
-  TextColumn get recordId => text()
-      .references(MaintenanceRecords, #id, onDelete: KeyAction.cascade)();
+  TextColumn get recordId =>
+      text().references(MaintenanceRecords, #id, onDelete: KeyAction.cascade)();
   TextColumn get body => text()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -115,6 +116,77 @@ class MileageOverdues extends Table {
   Set<Column> get primaryKey => {bikeId, categoryId};
 }
 
+/// 移動ログ 1 回分。バイクを削除すると移動ログも消える
+@DataClassName('RideLogRow')
+class RideLogs extends Table {
+  TextColumn get id => text()();
+  TextColumn get bikeId =>
+      text().references(Bikes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get status => textEnum<RideStatus>()();
+  DateTimeColumn get startedAt => dateTime()();
+
+  /// 走り出したと判定した日時。判定するまでは null
+  DateTimeColumn get departedAt => dateTime().nullable()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  RealColumn get distanceMeters => real().withDefault(const Constant(0))();
+
+  /// 保存したときにバイクの走行距離へ足した距離（km）。移動ログを消したときに引くために持つ
+  IntColumn get addedKm => integer().nullable()();
+
+  /// 保存した時点のバイクの走行距離（km）
+  IntColumn get mileageAtEnd => integer().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// 移動ログの位置。移動ログを削除すると消える
+@DataClassName('RidePointRow')
+@TableIndex(name: 'ride_points_ride_log_id', columns: {#rideLogId})
+class RidePoints extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get rideLogId =>
+      text().references(RideLogs, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get recordedAt => dateTime()();
+  RealColumn get latitude => real()();
+  RealColumn get longitude => real()();
+  RealColumn get accuracy => real()();
+
+  /// 記録が途切れたあとの最初の点か。直前の点からは直線で結んで距離に足す
+  BoolColumn get afterGap => boolean().withDefault(const Constant(false))();
+}
+
+/// 移動ログの中の停車。移動ログを削除すると消える
+@DataClassName('RideStopRow')
+class RideStops extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get rideLogId =>
+      text().references(RideLogs, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  RealColumn get latitude => real()();
+  RealColumn get longitude => real()();
+}
+
+/// 移動ログの区間に付けた感想。
+/// 経路と分けているのは、メンテナンス記録の感想と同じく、データを渡すときに感想だけを除けるようにするため
+@DataClassName('RideSegmentCommentRow')
+class RideSegmentComments extends Table {
+  TextColumn get id => text()();
+  TextColumn get rideLogId =>
+      text().references(RideLogs, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get startAt => dateTime()();
+  DateTimeColumn get endAt => dateTime()();
+  TextColumn get body => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// 端末内に保存するアプリのデータベース
 @DriftDatabase(
   tables: [
@@ -124,15 +196,20 @@ class MileageOverdues extends Table {
     MaintenanceComments,
     FuelRecords,
     MileageOverdues,
+    RideLogs,
+    RidePoints,
+    RideStops,
+    RideSegmentComments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
-  /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加
+  /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加 /
+  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -152,6 +229,16 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(mileageOverdues);
+          }
+          if (from < 5) {
+            await m.createTable(rideLogs);
+            await m.createTable(ridePoints);
+            await m.createIndex(ridePointsRideLogId);
+            await m.createTable(rideStops);
+            await m.createTable(rideSegmentComments);
+          }
+          if (from >= 5 && from < 6) {
+            await m.addColumn(rideLogs, rideLogs.departedAt);
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする
@@ -180,7 +267,8 @@ class AppDatabase extends _$AppDatabase {
     ];
     await batch((b) {
       for (var i = 0; i < defaults.length; i++) {
-        b.insert(maintenanceCategories, defaults[i].copyWith(sortOrder: Value(i)));
+        b.insert(
+            maintenanceCategories, defaults[i].copyWith(sortOrder: Value(i)));
       }
     });
   }

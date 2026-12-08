@@ -43,12 +43,13 @@ class NotificationService {
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('ic_stat_notification');
 
-    // iOS設定
+    // iOS設定。ここでは許可を尋ねない。尋ねると、利用者が答えるまで初期化が終わらず、
+    // 起動時に画面が出ない。許可は画面を出したあとに [requestPermissions] で尋ねる
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     const InitializationSettings settings = InitializationSettings(
@@ -69,9 +70,6 @@ class NotificationService {
       _launchPayload = launchDetails!.notificationResponse?.payload;
     }
 
-    // 権限リクエスト
-    await _requestPermissions();
-
     // Android通知チャンネルの作成
     if (defaultTargetPlatform == TargetPlatform.android) {
       await _createNotificationChannel();
@@ -83,8 +81,9 @@ class NotificationService {
     }
   }
 
-  /// 通知権限のリクエスト
-  Future<void> _requestPermissions() async {
+  /// 通知の許可を尋ねる。利用者が答えるまで終わらないため、起動処理の中では待たない
+  Future<void> requestPermissions() async {
+    if (kIsWeb) return;
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       await _notifications
           .resolvePlatformSpecificImplementation<
