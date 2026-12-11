@@ -61,7 +61,8 @@ class _RideStartScreenState extends ConsumerState<RideStartScreen> {
       if (!mounted) return null;
       final restart = await confirmRestartRide(context);
       if (restart != true || !mounted) return null;
-      if (!await saveRide(context, ref, e.active)) return null;
+      final finished = await finishRide(context, ref, e.active);
+      if (finished == RideFinishOutcome.failed) return null;
       return await recorder.start(bikeId);
     }
   }

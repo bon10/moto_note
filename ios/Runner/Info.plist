@@ -32,6 +32,8 @@
 	<string>アプリのロックを解除するときの本人確認に Face ID を使用します</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>移動ログの記録中にアプリが終了されても、記録を続けるために位置情報を使用します。位置情報は端末の外に送りません</string>
+	<key>NSMotionUsageDescription</key>
+	<string>移動ログの記録中に、バイクを降りて歩き出したことを見分け、信号待ちと立ち寄りを分けて記録するために使用します。端末の外には送りません</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>移動ログで走った経路と距離を記録するために位置情報を使用します。位置情報は端末の外に送りません</string>
 	<key>NSPhotoLibraryUsageDescription</key>

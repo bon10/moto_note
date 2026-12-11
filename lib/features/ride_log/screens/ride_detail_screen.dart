@@ -51,11 +51,16 @@ class _RideDetailScreenState extends ConsumerState<RideDetailScreen> {
   }
 
   Future<void> _finish(RideLog ride) async {
-    final confirmed = await confirmSaveRide(context, ride);
+    final confirmed = await confirmFinishRide(context, ride);
     if (confirmed != true || !mounted) return;
     setState(() => _saving = true);
-    await saveRide(context, ref, ride);
-    if (mounted) setState(() => _saving = false);
+    final outcome = await finishRide(context, ref, ride);
+    if (!mounted) return;
+    if (outcome == RideFinishOutcome.discarded) {
+      context.pop();
+      return;
+    }
+    setState(() => _saving = false);
   }
 
   Future<void> _delete(RideLog ride) async {
