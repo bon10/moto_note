@@ -34,13 +34,17 @@ class RideTrackingConfig {
   final double stopRadiusMeters;
   final Duration stopAfter;
 
-  /// 停車した地点からこの距離（m）より離れたら、走り出したとして記録を再開する
+  /// 停車した地点からこの距離（m）より離れたら、走り出したかを確かめ始める
   final double resumeRadiusMeters;
 
-  /// 記録を始めたあと、[departWithin] の間に [departDistanceMeters] 以上進んだら、走り出したとする。
-  /// それより前の位置と停車は、自宅や店で待っていた間やバイクまで歩いた間のものとして捨てる
+  /// [departWithin] の間に [departDistanceMeters] 以上進んだら、走り出したとする。
+  /// 記録を始めたあとは、それより前の位置と停車を、自宅や店で待っていた間やバイクまで歩いた間のものとして捨てる。
+  /// 停車のあとは、それまでを停車とし、停車中に歩いた位置は記録しない
   final double departDistanceMeters;
   final Duration departWithin;
+
+  /// 記録を始めてからこの時間、一度も走り出さなければ、記録をやめて残さない
+  final Duration abandonAfter;
 
   const RideTrackingConfig({
     this.distanceFilterMeters = 20,
@@ -51,6 +55,7 @@ class RideTrackingConfig {
     this.resumeRadiusMeters = 100,
     this.departDistanceMeters = 200,
     this.departWithin = const Duration(minutes: 1),
+    this.abandonAfter = const Duration(minutes: 30),
   });
 
   /// 本アプリで使う設定。
@@ -60,9 +65,12 @@ class RideTrackingConfig {
   ///   駐車場で止まっていたのに道を走ったことになった点（誤差 27〜49 m、時速 150〜250 km 相当の飛び）を捨てられる値にした
   /// - 走り出しの「1 分で 200 m」は時速およそ 12 km。歩き（時速 4〜5 km）は走り出しとしない。
   ///   原付で遅く走る人も拾えるよう、ランニングで速く走ると走り出しとされることは受け入れた
+  /// - 走り出さないまま記録をやめるまでの 30 分は、バイクまで歩いたり暖機したり、仲間を待ったりする時間より
+  ///   長い値として置いた仮の値
   ///
   /// 確かめるときだけ、`--dart-define=RIDE_STOP_SECONDS=30` のように停車までの秒数を、
-  /// `RIDE_DEPART_METERS` と `RIDE_DEPART_SECONDS` で走り出しの条件を変えられる
+  /// `RIDE_DEPART_METERS` と `RIDE_DEPART_SECONDS` で走り出しの条件を、
+  /// `RIDE_ABANDON_SECONDS` で記録をやめるまでの秒数を変えられる
   static const standard = RideTrackingConfig(
     stopAfter: Duration(
         seconds: int.fromEnvironment('RIDE_STOP_SECONDS', defaultValue: 300)),
@@ -70,6 +78,9 @@ class RideTrackingConfig {
         int.fromEnvironment('RIDE_DEPART_METERS', defaultValue: 200) * 1.0,
     departWithin: Duration(
         seconds: int.fromEnvironment('RIDE_DEPART_SECONDS', defaultValue: 60)),
+    abandonAfter: Duration(
+        seconds:
+            int.fromEnvironment('RIDE_ABANDON_SECONDS', defaultValue: 1800)),
   );
 
   Map<String, Object> toMap() => {
@@ -79,6 +90,9 @@ class RideTrackingConfig {
         'stopRadius': stopRadiusMeters,
         'stopSeconds': stopAfter.inSeconds,
         'resumeRadius': resumeRadiusMeters,
+        'departMeters': departDistanceMeters,
+        'departSeconds': departWithin.inSeconds,
+        'abandonSeconds': abandonAfter.inSeconds,
       };
 }
 
@@ -103,6 +117,7 @@ sealed class RideTrackerEvent {
           longitude: (map['lng'] as num).toDouble(),
         ),
       'resume' => RideResumeEvent(at),
+      'abandon' => RideAbandonEvent(at),
       _ => null,
     };
   }
@@ -139,6 +154,11 @@ class RideStopEvent extends RideTrackerEvent {
 /// 停車のあと走り出した
 class RideResumeEvent extends RideTrackerEvent {
   const RideResumeEvent(super.at);
+}
+
+/// 記録を始めてから [RideTrackingConfig.abandonAfter] の間、一度も走り出さなかったので、位置の取得側が記録をやめた
+class RideAbandonEvent extends RideTrackerEvent {
+  const RideAbandonEvent(super.at);
 }
 
 /// 位置の取得を行うネイティブコードとのやりとり。

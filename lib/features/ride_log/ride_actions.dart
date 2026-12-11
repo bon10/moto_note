@@ -20,8 +20,8 @@ Future<void> openNewRide(
   if (active != null) {
     final restart = await confirmRestartRide(context);
     if (restart != true || !context.mounted) return;
-    final saved = await saveRide(context, ref, active);
-    if (!saved || !context.mounted) return;
+    final finished = await finishRide(context, ref, active);
+    if (finished == RideFinishOutcome.failed || !context.mounted) return;
   }
   final query = bikeId == null ? '' : '?bikeId=$bikeId';
   context.push('/rides/new$query');
@@ -48,11 +48,31 @@ Future<bool?> confirmRestartRide(BuildContext context) {
   );
 }
 
-/// 記録中の移動ログを保存し、距離をバイクの走行距離に足す。保存できたら true を返す
-Future<bool> saveRide(BuildContext context, WidgetRef ref, RideLog ride) async {
+/// 記録中の移動ログを終えた結果
+enum RideFinishOutcome {
+  /// 保存し、距離をバイクの走行距離に足した
+  saved,
+
+  /// 一度も走り出していなかったので、残さずに消した
+  discarded,
+
+  /// 失敗した
+  failed,
+}
+
+/// 記録中の移動ログを終える。走り出していれば保存して距離をバイクの走行距離に足し、
+/// 一度も走り出していなければ残さずに消す（[RideRecorder.finish]）
+Future<RideFinishOutcome> finishRide(
+    BuildContext context, WidgetRef ref, RideLog ride) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     final result = await ref.read(rideRecorderProvider).finish(ride.id);
+    if (result == null) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('走り出していなかったため、移動ログを残さずに終えました'),
+      ));
+      return RideFinishOutcome.discarded;
+    }
     if (context.mounted) {
       showSavedSnackBar(
         context,
@@ -60,18 +80,39 @@ Future<bool> saveRide(BuildContext context, WidgetRef ref, RideLog ride) async {
         result.newlyOverdue,
       );
     }
-    return true;
+    return RideFinishOutcome.saved;
   } catch (e) {
     messenger.showSnackBar(SnackBar(
       content: Text('保存に失敗しました: $e'),
       backgroundColor: Colors.red,
     ));
-    return false;
+    return RideFinishOutcome.failed;
   }
 }
 
-/// 移動ログの保存の前に、距離を走行距離に足すことを示して確かめる
-Future<bool?> confirmSaveRide(BuildContext context, RideLog ride) {
+/// 記録中の移動ログを終える前に確かめる。走り出していれば、距離を走行距離に足すことを示す。
+/// 一度も走り出していなければ、記録を残さないことを示す
+Future<bool?> confirmFinishRide(BuildContext context, RideLog ride) {
+  if (ride.isWaitingToDepart) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('記録を終えますか？'),
+        content: const Text('まだ走り出していないため、この移動ログは残さずに終えます。'
+            'バイクの走行距離にも足しません'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('記録を続ける'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('記録を終える'),
+          ),
+        ],
+      ),
+    );
+  }
   final km = (ride.distanceMeters / 1000).round();
   return showDialog<bool>(
     context: context,

@@ -1,6 +1,8 @@
 import CoreLocation
+import CoreMotion
 import Flutter
 import UIKit
+import UserNotifications
 
 /// 移動ログの位置を取り、停車と走り出しを判定する。
 ///
@@ -8,9 +10,11 @@ import UIKit
 /// 「常に許可」のとき、アプリが終了されても iOS が位置の変化でアプリを起動し直すが、
 /// そのとき画面（Flutter）は立ち上がらないことがあるため、ネイティブだけで記録を続けられるようにしている。
 ///
-/// - 走行中：GPS で距離ごとに位置を取る。同じ場所に一定時間とどまったら停車とする
-/// - 停車中：電池を減らさないよう精度を落として位置を取り続け、停車した地点から離れたら走行に戻す。
+/// - 走行中：GPS で距離ごとに位置を取る。同じ場所に一定時間とどまるか、利用者が歩き出したら停車とする
+/// - 停車中：電池を減らさないよう精度を落として位置を取り続け、停車した地点から離れたら精度を戻し、
+///   走り出した（1 分で 200m 進んだ）ことを確かめてから走行に戻す。
 ///   「常に許可」のときは、停車した地点のまわりの範囲から出るのも iOS に見張らせる（enterStoppedMode）
+/// - 記録を始めてから一定時間、一度も走り出さなければ、記録をやめてアプリに知らせる（abandonIfNotDeparted）
 final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandler {
   static let shared = RideTracker()
 
@@ -19,6 +23,16 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
   private let defaults = UserDefaults.standard
   private var eventSink: FlutterEventSink?
   private var stopCheckTimer: Timer?
+  private var abandonTimer: Timer?
+  private let motion = CMMotionActivityManager()
+  private var motionUpdating = false
+
+  /// 停車中に停車した地点から離れたあとの位置。走り出したかを確かめるために、精度を戻して集める。
+  /// nil なら、まだ離れていない（位置を粗く取っている）
+  private var resumeCandidates: [CLLocation]?
+
+  /// 走り出す前に記録した位置のうち、直近 [Config.departSeconds] 秒の分。走り出したかを確かめるために持つ
+  private var recentPoints: [CLLocation] = []
   private var authorizationWaiters: [(String) -> Void] = []
   private var waitingForAlwaysPrompt = false
   private var alwaysPromptShown = false
@@ -45,6 +59,30 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     static let lastPointLat = "rideTracker.lastPointLat"
     static let lastPointLng = "rideTracker.lastPointLng"
     static let config = "rideTracker.config"
+    static let startedAt = "rideTracker.startedAt"
+    static let departed = "rideTracker.departed"
+  }
+
+  /// 記録を始めた日時
+  private var startedAt: Date? {
+    get {
+      defaults.object(forKey: Key.startedAt) == nil
+        ? nil : Date(timeIntervalSince1970: defaults.double(forKey: Key.startedAt))
+    }
+    set {
+      if let value = newValue {
+        defaults.set(value.timeIntervalSince1970, forKey: Key.startedAt)
+      } else {
+        defaults.removeObject(forKey: Key.startedAt)
+      }
+    }
+  }
+
+  /// 記録を始めてから一度でも走り出したか。アプリ（Dart）側も同じ条件で走り出しを判定しているが、
+  /// アプリが立ち上がっていなくても [abandonIfNotDeparted] で記録をやめられるよう、こちらでも持つ
+  private var departed: Bool {
+    get { defaults.bool(forKey: Key.departed) }
+    set { defaults.set(newValue, forKey: Key.departed) }
   }
 
   private var isActive: Bool {
@@ -120,6 +158,9 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     var stopRadius: Double = 50
     var stopSeconds: Double = 300
     var resumeRadius: Double = 100
+    var departMeters: Double = 200
+    var departSeconds: Double = 60
+    var abandonSeconds: Double = 1800
 
     init() {}
 
@@ -130,12 +171,17 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
       stopRadius = (map["stopRadius"] as? NSNumber)?.doubleValue ?? stopRadius
       stopSeconds = (map["stopSeconds"] as? NSNumber)?.doubleValue ?? stopSeconds
       resumeRadius = (map["resumeRadius"] as? NSNumber)?.doubleValue ?? resumeRadius
+      departMeters = (map["departMeters"] as? NSNumber)?.doubleValue ?? departMeters
+      departSeconds = (map["departSeconds"] as? NSNumber)?.doubleValue ?? departSeconds
+      abandonSeconds = (map["abandonSeconds"] as? NSNumber)?.doubleValue ?? abandonSeconds
     }
 
     var map: [String: Any] {
       [
         "distanceFilter": distanceFilter, "maxAccuracy": maxAccuracy, "maxSpeed": maxSpeed,
         "stopRadius": stopRadius, "stopSeconds": stopSeconds, "resumeRadius": resumeRadius,
+        "departMeters": departMeters, "departSeconds": departSeconds,
+        "abandonSeconds": abandonSeconds,
       ]
     }
   }
@@ -151,6 +197,7 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
   /// iOS が位置の変化でアプリを起動し直したときも、ここで再開しないと位置が届かない
   func restoreOnLaunch() {
     guard isActive else { return }
+    if abandonIfNotDeparted(now: Date()) { return }
     // 走行中に終了されていたなら、終了から今までに通った道は分からない
     nextPointAfterGap = !isStopped
     startServices()
@@ -281,6 +328,10 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
       anchor = nil
       lastPoint = nil
       lastPointTime = nil
+      startedAt = Date()
+      departed = false
+      recentPoints = []
+      resumeCandidates = nil
     }
     isActive = true
     nextPointAfterGap = afterGap
@@ -293,8 +344,15 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     anchor = nil
     lastPoint = nil
     lastPointTime = nil
+    startedAt = nil
+    departed = false
+    recentPoints = []
+    resumeCandidates = nil
     stopCheckTimer?.invalidate()
     stopCheckTimer = nil
+    abandonTimer?.invalidate()
+    abandonTimer = nil
+    stopMotionUpdates()
     manager.stopUpdatingLocation()
     manager.stopMonitoringSignificantLocationChanges()
     stopMonitoringStopRegion()
@@ -313,6 +371,7 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     if hasAlways {
       manager.startMonitoringSignificantLocationChanges()
     }
+    startAbandonTimer()
     if isStopped {
       enterStoppedMode()
     } else {
@@ -330,11 +389,14 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     stopCheckTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
       self?.checkStopped(now: Date())
     }
+    startMotionUpdates()
   }
 
   private func enterStoppedMode() {
     stopCheckTimer?.invalidate()
     stopCheckTimer = nil
+    stopMotionUpdates()
+    resumeCandidates = nil
     // 停車中も位置を粗く取り続け、停車した地点から離れた位置が届いた時点で走行に戻す（handle）。
     // 範囲を出たことの知らせ（didExitRegion）だけに頼ると、シミュレーターで走り出してから約 35 秒
     // 届かず、その間の経路が残らなかったため。知らせがいつ届くかは Apple の資料に記載が無い。
@@ -372,14 +434,10 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     if let last = lastPointTime, location.timestamp <= last { return }
     guard location.horizontalAccuracy >= 0 else { return }
 
+    if abandonIfNotDeparted(now: location.timestamp) { return }
+
     if isStopped {
-      guard let anchor, location.horizontalAccuracy <= config.resumeRadius else { return }
-      let distance = location.distance(
-        from: CLLocation(latitude: anchor.location.latitude, longitude: anchor.location.longitude))
-      if distance > config.resumeRadius {
-        resume(at: location.timestamp)
-        record(location)
-      }
+      handleWhileStopped(location)
       return
     }
 
@@ -390,7 +448,84 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     }
     closeGapAsStop(before: location)
     record(location)
+    if !departed {
+      recentPoints.append(location)
+      recentPoints.removeAll {
+        location.timestamp.timeIntervalSince($0.timestamp) > config.departSeconds
+      }
+      if departureStart(in: recentPoints) != nil {
+        departed = true
+        recentPoints = []
+      }
+    }
     checkStopped(now: location.timestamp)
+  }
+
+  /// 停車中に届いた位置を扱う。
+  ///
+  /// 停車した地点から [Config.resumeRadius] 離れるまでは、粗い位置で離れたかだけを見る。
+  /// 離れたら精度を走行中と同じに戻し、走り出した（[departureStart]）ことを確かめてから走行に戻す。
+  /// 停車中にバイクを降りて歩いた（休憩や観光）分を、走行の経路・距離・時間に入れないため。
+  /// 走り出すまでに集めた位置は記録せず、走り出した点から記録する
+  private func handleWhileStopped(_ location: CLLocation) {
+    guard let anchor else { return }
+    let anchorLocation = CLLocation(
+      latitude: anchor.location.latitude, longitude: anchor.location.longitude)
+
+    guard var candidates = resumeCandidates else {
+      guard location.horizontalAccuracy <= config.resumeRadius,
+        location.distance(from: anchorLocation) > config.resumeRadius
+      else { return }
+      startConfirmingResume()
+      if location.horizontalAccuracy <= config.maxAccuracy {
+        resumeCandidates = [location]
+      }
+      return
+    }
+
+    guard location.horizontalAccuracy <= config.maxAccuracy else { return }
+    if let last = candidates.last {
+      let seconds = location.timestamp.timeIntervalSince(last.timestamp)
+      if seconds > 0, location.distance(from: last) / seconds > config.maxSpeed { return }
+    }
+    candidates.append(location)
+    candidates.removeAll {
+      location.timestamp.timeIntervalSince($0.timestamp) > config.departSeconds
+    }
+    resumeCandidates = candidates
+
+    if let start = departureStart(in: candidates) {
+      let moved = candidates.drop { $0.timestamp < start.timestamp }
+      resume(at: start.timestamp)
+      departed = true
+      for point in moved {
+        record(point)
+      }
+      return
+    }
+
+    // 歩いてバイクのところへ戻ってきたら、また粗く取って電池を抑える
+    if location.distance(from: anchorLocation) <= config.resumeRadius {
+      enterStoppedMode()
+    }
+  }
+
+  /// 停車した地点から離れたので、走り出したかを確かめられるよう、精度を走行中と同じに戻す
+  private func startConfirmingResume() {
+    resumeCandidates = []
+    manager.desiredAccuracy = kCLLocationAccuracyBest
+    manager.distanceFilter = config.distanceFilter
+    manager.startUpdatingLocation()
+  }
+
+  /// [points]（古い順、直近 [Config.departSeconds] 秒の分）の最後の点から、直線で [Config.departMeters]
+  /// 以上離れた最も古い点を返す。あれば、その点から走り出したとする（時速およそ 12km。歩きは含まない）。
+  ///
+  /// アプリ（Dart）側の RideLogRepository._findDeparture と同じ条件。直線で測るのは、止まっている間の
+  /// 位置のズレは行ったり来たりするので、道のりで測ると止まっていても走り出したことになるため
+  private func departureStart(in points: [CLLocation]) -> CLLocation? {
+    guard let latest = points.last else { return nil }
+    return points.first { latest.distance(from: $0) >= config.departMeters }
   }
 
   /// 最後に動いた時刻から [Config.stopSeconds] 以上たって、停車の範囲の外で次の位置が届いたら、
@@ -438,10 +573,11 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     anchor = (location.coordinate, location.timestamp)
   }
 
-  /// 最後に動いた地点のまわりに一定時間とどまっていれば停車とする
-  private func checkStopped(now: Date) {
+  /// 最後に動いた地点のまわりに一定時間とどまっていれば停車とする。
+  /// [walking] が true（利用者が歩き出した）なら、時間を待たずに停車とする
+  private func checkStopped(now: Date, walking: Bool = false) {
     guard isActive, !isStopped, let anchor else { return }
-    guard now.timeIntervalSince(anchor.time) >= config.stopSeconds else { return }
+    guard walking || now.timeIntervalSince(anchor.time) >= config.stopSeconds else { return }
     isStopped = true
     append([
       "type": "stop",
@@ -456,13 +592,71 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
     guard isStopped else { return }
     isStopped = false
     anchor = nil
+    resumeCandidates = nil
     append(["type": "resume", "t": Int64(time.timeIntervalSince1970 * 1000)])
     enterMovingMode()
   }
 
+  // MARK: - 歩き出しの検知
+
+  /// 走行中、iOS の動きの判定（Core Motion）で利用者が歩き出したと分かったら、5 分を待たずに停車とする。
+  ///
+  /// 信号待ちでは利用者はバイクに乗ったままで、立ち寄りではバイクを降りて歩く。
+  /// 時間（5 分）だけでは両者を見分けられず、立ち寄りの間が走行時間に入るため。
+  /// スマホをバイクのホルダーに付けたままなら歩きは検知されず、これまでどおり時間で判定する。
+  /// 「モーションとフィットネス」が許可されていなければ何も届かず、同じく時間だけで判定する
+  private func startMotionUpdates() {
+    guard CMMotionActivityManager.isActivityAvailable(), !motionUpdating else { return }
+    motionUpdating = true
+    motion.startActivityUpdates(to: .main) { [weak self] activity in
+      guard let self, let activity, activity.walking, activity.confidence != .low else { return }
+      self.checkStopped(now: Date(), walking: true)
+    }
+  }
+
+  private func stopMotionUpdates() {
+    guard motionUpdating else { return }
+    motionUpdating = false
+    motion.stopActivityUpdates()
+  }
+
+  // MARK: - 走り出さないままの記録の取りやめ
+
+  private func startAbandonTimer() {
+    abandonTimer?.invalidate()
+    abandonTimer = nil
+    guard !departed else { return }
+    abandonTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+      _ = self?.abandonIfNotDeparted(now: Date())
+    }
+  }
+
+  /// 記録を始めてから [Config.abandonSeconds] 秒たっても一度も走り出していなければ、記録をやめ、
+  /// アプリに "abandon" を届けて、利用者に通知で知らせる。やめたら true を返す。
+  ///
+  /// 「記録を始める」を押したまま忘れたり、押し間違えたりしたときに、位置を取り続けて電池を減らさないため。
+  /// 記録の中身（走り出す前の位置）はアプリ側で捨てる
+  @discardableResult
+  private func abandonIfNotDeparted(now: Date) -> Bool {
+    guard isActive, !departed, let startedAt,
+      now.timeIntervalSince(startedAt) >= config.abandonSeconds
+    else { return false }
+    stop()
+    append(["type": "abandon", "t": Int64(now.timeIntervalSince1970 * 1000)])
+    let content = UNMutableNotificationContent()
+    content.title = "移動ログの記録をやめました"
+    content.body = "記録を始めてから \(Int(config.abandonSeconds / 60)) 分、走り出さなかったため、記録をやめて残さないことにしました"
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(identifier: "moto_note.ride_abandoned", content: content, trigger: nil))
+    return true
+  }
+
   func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
     guard isActive, isStopped, region.identifier == Self.stopRegionId else { return }
-    resume(at: Date())
+    // 範囲を出ただけでは、歩いて離れたのかバイクで走り出したのか分からないので、精度を戻して確かめる
+    if resumeCandidates == nil {
+      startConfirmingResume()
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {

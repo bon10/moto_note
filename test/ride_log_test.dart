@@ -305,23 +305,6 @@ void main() {
       expect(await rides.getStops(ride.id), hasLength(1));
       expect(await rides.getPoints(ride.id), hasLength(4));
     });
-
-    test('走り出さないまま保存しても、点と停車はそのまま残し、距離を足す', () async {
-      final ride = await rides.startRide(bike.id, now: t0);
-      await rides.applyEvents(ride.id, [
-        point(t0.add(s(10)), 35.0),
-        RideStopEvent(at: t0.add(s(10)), latitude: 35.0, longitude: 139.0),
-        RideResumeEvent(t0.add(s(600))),
-        for (var i = 1; i <= 20; i++)
-          point(t0.add(s(600 + i * 60)), 35.0 + i * 0.0007),
-      ]);
-      final saved =
-          await rides.saveRide(ride.id, now: t0.add(const Duration(hours: 1)));
-      expect(saved.departedAt, isNull);
-      expect(saved.startedAt, t0);
-      expect(await rides.getStops(ride.id), hasLength(1));
-      expect(saved.addedKm, 2);
-    });
   });
 
   group('computeDurations', () {
@@ -402,16 +385,74 @@ void main() {
       expect(tracker.active, isTrue);
       expect(tracker.lastAfterGap, isFalse);
 
+      // 20 秒ごとに約 111m 進んで走り出す
       final now = DateTime.now();
       tracker.queued.addAll([
         point(now.add(const Duration(seconds: 1)), 35.0),
-        point(now.add(const Duration(seconds: 2)), 35.001),
+        point(now.add(const Duration(seconds: 21)), 35.001),
+        point(now.add(const Duration(seconds: 41)), 35.002),
       ]);
       final result = await recorder.finish(ride.id);
       expect(tracker.active, isFalse);
-      expect(result.ride.distanceMeters, closeTo(111.2, 1));
-      expect(await rides.getPoints(ride.id), hasLength(2));
+      expect(result!.ride.distanceMeters, closeTo(222.4, 1));
+      expect(await rides.getPoints(ride.id), hasLength(3));
       expect(refreshed, [bike.id]);
+    });
+
+    test('一度も走り出さないまま終えると、移動ログを残さず、走行距離にも足さない', () async {
+      final ride = await recorder.start(bike.id);
+      // 1 分に約 78m（時速約 4.7km）で歩く
+      final now = DateTime.now();
+      tracker.queued.addAll([
+        for (var i = 0; i <= 30; i++)
+          point(now.add(Duration(seconds: 1 + i * 60)), 35.0 + i * 0.0007),
+      ]);
+      final result = await recorder.finish(ride.id);
+      expect(result, isNull);
+      expect(tracker.active, isFalse);
+      expect(await rides.getRide(ride.id), isNull);
+      expect((await bikes.getBike(bike.id))!.currentMileage, 10000);
+      expect(refreshed, isEmpty);
+    });
+
+    test('位置の取得側が走り出さないまま記録をやめたら、移動ログを消す', () async {
+      final ride = await recorder.start(bike.id);
+      final now = DateTime.now();
+      tracker.queued.addAll([
+        point(now.add(const Duration(seconds: 1)), 35.0),
+        RideAbandonEvent(now.add(const Duration(minutes: 30))),
+      ]);
+      tracker.active = false;
+      await recorder.sync();
+      expect(await rides.getRide(ride.id), isNull);
+      expect(await rides.getActiveRide(), isNull);
+    });
+
+    test('アプリ側で走り出したと判定していれば、記録をやめた知らせが来ても消さない', () async {
+      final ride = await recorder.start(bike.id);
+      final now = DateTime.now();
+      await rides.applyEvents(ride.id, [
+        point(now.add(const Duration(seconds: 1)), 35.0),
+        point(now.add(const Duration(seconds: 21)), 35.001),
+        point(now.add(const Duration(seconds: 41)), 35.002),
+      ]);
+      tracker.queued.add(RideAbandonEvent(now.add(const Duration(minutes: 30))));
+      await recorder.sync();
+      expect((await rides.getRide(ride.id))!.isRecording, isTrue);
+    });
+
+    test('起動時、走り出さないまま 30 分たった記録は、位置の取得を再開せずに消す', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      await recorder.restore(now: t0.add(const Duration(minutes: 30)));
+      expect(tracker.active, isFalse);
+      expect(await rides.getRide(ride.id), isNull);
+    });
+
+    test('起動時、走り出す前でも 30 分たっていなければ、位置の取得を再開する', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      await recorder.restore(now: t0.add(const Duration(minutes: 29)));
+      expect(tracker.active, isTrue);
+      expect(await rides.getRide(ride.id), isNotNull);
     });
 
     test('出来事が届いたら DB に移す', () async {
