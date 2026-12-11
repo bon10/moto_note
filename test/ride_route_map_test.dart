@@ -21,7 +21,7 @@ void main() {
         home: Align(
           alignment: Alignment.topLeft,
           child: SizedBox(
-            width: 1600,
+            width: 320,
             height: 320,
             child: RideRouteMap(points: points),
           ),
@@ -32,11 +32,6 @@ void main() {
       tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.camera;
 
   testWidgets('点の読み込みが地図より後に終わっても、経路全体が収まる範囲に合わせる', (tester) async {
-    // テストの文字は幅が広く、出典の文字が 1 行に収まるよう画面を横に広げる
-    tester.view.physicalSize = const Size(1600, 600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
     // 保存した移動ログの画面は、最初は点が空のまま地図を作る
     await tester.pumpWidget(map(const []));
     await tester.pump();
@@ -48,5 +43,17 @@ void main() {
     expect(cam.zoom, greaterThan(12));
     expect(cam.visibleBounds.contains(LatLng(route.first.latitude, route.first.longitude)), isTrue);
     expect(cam.visibleBounds.contains(LatLng(route.last.latitude, route.last.longitude)), isTrue);
+  });
+
+  testWidgets('出典を、地図に重ねず地図の真下に出す', (tester) async {
+    await tester.pumpWidget(map(route));
+    await tester.pump();
+    final attribution = find.text('© OpenMapTiles Data from OpenStreetMap');
+    expect(attribution, findsOneWidget);
+    expect(find.textContaining('flutter_map'), findsNothing);
+    expect(
+      tester.getTopLeft(attribution).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(FlutterMap)).dy),
+    );
   });
 }

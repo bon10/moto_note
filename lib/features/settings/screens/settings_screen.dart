@@ -57,6 +57,18 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(appLockEnabledProvider).value ?? false,
             onChanged: (on) => _setAppLock(context, ref, on),
           ),
+          // 本アプリが使っている部品（flutter_map など）のライセンスは、著作権の表示とライセンスの文を
+          // アプリと一緒に示すことを求めている。Flutter が集めた全部品の分をここで示す
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('ライセンス'),
+            subtitle: const Text('本アプリが使っているソフトウェアのライセンス'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'MotoNote',
+            ),
+          ),
         ],
       ),
     );
