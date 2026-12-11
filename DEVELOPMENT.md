@@ -33,7 +33,8 @@ moto_note/
 │   │   ├── ride_log/                 # 移動ログ
 │   │   │   ├── ride_tracker.dart     # 位置を取る iOS のネイティブコードとのやりとり
 │   │   │   ├── ride_recorder.dart    # 記録の開始・保存と、ネイティブ側にたまった位置の DB への移し替え
-│   │   │   └── ride_math.dart        # 距離と、合計・走行・停車の時間の計算
+│   │   │   ├── ride_math.dart        # 距離と、合計・走行・停車の時間の計算
+│   │   │   └── map_style.dart        # 地図（OpenFreeMap）の描き方の読み込みと、地名を日本語にする書き換え
 │   │   ├── shell/                    # 下部メニューと ＋ ボタン（記録の種類の並び順を含む）
 │   │   ├── statistics/               # ふりかえり（旧称：集計）。期間ごとの金額・距離・燃費の計算を含む
 │   │   └── settings/
@@ -55,6 +56,7 @@ moto_note/
   - 記録中の位置は、まず iOS のネイティブコード（`ios/Runner/RideTracker.swift`）がアプリ専用フォルダの `Library/Application Support/ride_events.jsonl` にためる。アプリはこれを取り出して DB に移し、取り出した分はファイルから消す。iOS が位置の変化でアプリを起動し直したとき、画面（Flutter）が立ち上がらないまま動くことがあるため、ネイティブだけで記録を続けられるようにしている
   - 記録中かどうか・停車中かどうかなどのネイティブ側の状態は、アプリが終了されても残るよう `UserDefaults`（キーは `rideTracker.` で始まる）に置く
   - 位置情報の「常に許可」を一度尋ねたかを `shared_preferences` のキー `rideAlwaysAsked` に保存する。iOS では「常に許可」を 1 回しか尋ねられないため、説明の画面も 1 回だけ出す
+- **地図**：地図の描き方（OpenFreeMap のスタイル・タイルの案内・記号の画像）を、アプリ専用フォルダの `Library/Application Support/map_style/` に保存する。電波が無いときに使うため。地図のタイルは vector_map_tiles が一時フォルダ（iOS では `Library/Caches`）に保存する。どちらも消えても次に電波があるときに読み込み直すだけで、データの受け渡しやバックアップの対象ではない
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
 
 ## テーブルを変更したとき

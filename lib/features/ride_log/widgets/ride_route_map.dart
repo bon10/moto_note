@@ -2,27 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart';
 import '../../../models/ride_log.dart';
-
-/// 地理院タイル（淡色地図）。無料・申請不要で、出典として「国土地理院」と
-/// 地理院タイル一覧へのリンクを示せば、アプリ上でリアルタイムに読み込んで使える
-/// （https://maps.gsi.go.jp/development/ichiran.html 「1. 基本測量成果」の「ご利用について」）。
-/// 範囲は日本とその周辺で、ズームレベルは 5〜18。
-///
-/// 標準地図ではなく淡色地図を使うのは、標準地図は建物や地名が濃い色で細かく描かれ、
-/// 経路の線が埋もれて見づらかったため（2026-12-08 に実機で試したとき）
-const _gsiTileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
+import '../map_style.dart';
 
 /// 経路の線の色。画面の色合い（ライト・ダーク）に合わせると、ダークモードでは薄い水色になり、
 /// 明るい地図の上で目立たなかったため、どちらでも同じ濃い青にする
 const _routeColor = Color(0xFF1565C0);
-final _gsiListUrl =
-    Uri.parse('https://maps.gsi.go.jp/development/ichiran.html');
 
 /// 移動ログの経路を地図に描く。
 ///
+/// 地図は OpenFreeMap（[loadRideMapStyle]）。地図の真下に出典を出す。地図の上に重ねると経路や
+/// 到着の印が隠れるため。地図の隣に出すことは OpenStreetMap Foundation の指針で認められている
+/// （https://osmfoundation.org/wiki/Licence/Attribution_Guidelines の「Interactive maps」、2026-12-12 に確認）。
 /// 記録が途切れた区間（アプリが終了されていた間）は、通った道が分からないため点線で結ぶ。
-/// 地図の画像が読み込めない（電波が無い）ときも、経路の線は描く
+/// 地図が読み込めない（電波が無い）ときも、経路の線は描く
 class RideRouteMap extends StatefulWidget {
   final List<RidePoint> points;
   final List<RideStop> stops;
@@ -52,6 +46,7 @@ class RideRouteMap extends StatefulWidget {
 class _RideRouteMapState extends State<RideRouteMap> {
   final _controller = MapController();
   bool _ready = false;
+  Style? _style;
 
   /// 経路全体が収まる範囲に地図を合わせたか。
   /// 保存した移動ログの画面は、地図を作った時点では点の読み込みが終わっておらず、
@@ -77,6 +72,11 @@ class _RideRouteMapState extends State<RideRouteMap> {
   @override
   void initState() {
     super.initState();
+    loadRideMapStyle().then((style) {
+      if (mounted) setState(() => _style = style);
+    }, onError: (Object e) {
+      debugPrint('地図の読み込みに失敗しました: $e');
+    });
     // 地図を作る時点で点がそろっていれば、最初に表示する範囲（initialCameraFit）で合わせる
     _fitted = !widget.follow && widget.points.length >= 2;
   }
@@ -104,7 +104,6 @@ class _RideRouteMapState extends State<RideRouteMap> {
   @override
   Widget build(BuildContext context) {
     final points = widget.points;
-    final stops = widget.stops;
     final highlight = widget.highlight;
     final coords = [for (final p in points) LatLng(p.latitude, p.longitude)];
 
@@ -151,16 +150,33 @@ class _RideRouteMapState extends State<RideRouteMap> {
             interactionOptions: _interaction,
           );
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _buildMap(options, gaps, solid, highlighted, coords)),
+        const _Attribution(),
+      ],
+    );
+  }
+
+  Widget _buildMap(
+    MapOptions options,
+    List<List<LatLng>> gaps,
+    List<List<LatLng>> solid,
+    List<LatLng> highlighted,
+    List<LatLng> coords,
+  ) {
+    final stops = widget.stops;
     return FlutterMap(
       mapController: _controller,
       options: options,
       children: [
-        TileLayer(
-          urlTemplate: _gsiTileUrl,
-          userAgentPackageName: 'com.bon10.motonote',
-          minNativeZoom: 5,
-          maxNativeZoom: 18,
-        ),
+        if (_style case final style?)
+          VectorTileLayer(
+            theme: style.theme,
+            sprites: style.sprites,
+            tileProviders: style.providers,
+          ),
         PolylineLayer(polylines: [
           for (final line in gaps)
             Polyline(
@@ -210,10 +226,6 @@ class _RideRouteMapState extends State<RideRouteMap> {
               child: const _Dot(color: Colors.red, icon: Icons.sports_score),
             ),
         ]),
-        SimpleAttributionWidget(
-          source: const Text('出典：国土地理院（地理院タイル）'),
-          onTap: () => launchUrl(_gsiListUrl),
-        ),
       ],
     );
   }
@@ -223,6 +235,29 @@ class _RideRouteMapState extends State<RideRouteMap> {
             ? InteractiveFlag.all & ~InteractiveFlag.rotate
             : InteractiveFlag.none,
       );
+}
+
+/// 地図の出典。タップすると OpenStreetMap の著作権とライセンスのページを開く
+class _Attribution extends StatelessWidget {
+  const _Attribution();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => launchUrl(openStreetMapCopyrightUrl),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Text(
+          openFreeMapAttribution,
+          textAlign: TextAlign.end,
+          style: theme.textTheme.labelSmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
 }
 
 class _Dot extends StatelessWidget {
