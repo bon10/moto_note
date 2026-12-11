@@ -252,8 +252,10 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, FlutterStreamHandl
   // MARK: - 許可
 
   private var authorizationName: String {
-    guard CLLocationManager.locationServicesEnabled() || manager.authorizationStatus == .notDetermined else {
-      return "denied"
+    // 端末全体の位置情報サービスがオフのときは、このアプリの許可を変えても位置を取れない。
+    // 案内する設定の場所が違うため、許可されていない場合と分けて返す
+    guard CLLocationManager.locationServicesEnabled() else {
+      return "servicesOff"
     }
     switch manager.authorizationStatus {
     case .authorizedAlways: return "always"

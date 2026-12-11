@@ -21,12 +21,17 @@ Future<LocationAuthorization?> ensureRideLocationPermission(
   if (!context.mounted) return null;
 
   if (!auth.canRecord) {
+    // 端末全体の位置情報サービスがオフのときは、このアプリの許可を変えても記録できないため、オンにする場所を案内する。
+    // 位置情報サービスの画面を直接開く URL は Apple の資料に見当たらない（無いとは確かめていない）ため、
+    // 「設定を開く」はこのアプリの設定画面を開く
+    final servicesOff = auth == LocationAuthorization.servicesOff;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('位置情報が許可されていません'),
-        content: const Text(
-            '移動ログは位置情報で経路と距離を記録します。設定アプリで、このアプリの位置情報を「常に」または「このAppの使用中のみ許可」にしてください'),
+        title: Text(servicesOff ? '位置情報サービスがオフになっています' : '位置情報が許可されていません'),
+        content: Text(servicesOff
+            ? '移動ログは位置情報で経路と距離を記録します。設定アプリの「プライバシーとセキュリティ」→「位置情報サービス」をオンにしてください'
+            : '移動ログは位置情報で経路と距離を記録します。設定アプリで、このアプリの位置情報を「常に」または「このAppの使用中のみ許可」にしてください'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),

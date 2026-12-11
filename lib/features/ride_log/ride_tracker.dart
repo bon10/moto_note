@@ -7,8 +7,11 @@ enum LocationAuthorization {
   /// まだ尋ねていない
   notDetermined,
 
-  /// 許可されていない（端末の設定で位置情報サービスを切っている場合を含む）
+  /// このアプリに位置情報が許可されていない
   denied,
+
+  /// 端末全体の位置情報サービスがオフ。このアプリの許可にかかわらず位置を取れない
+  servicesOff,
 
   /// 使用中のみ許可。アプリが裏に回っても記録は続くが、アプリが終了されると次に開くまで再開しない
   whenInUse,
@@ -235,6 +238,7 @@ class NativeRideTracker implements RideTracker {
         'always' => LocationAuthorization.always,
         'whenInUse' => LocationAuthorization.whenInUse,
         'notDetermined' => LocationAuthorization.notDetermined,
+        'servicesOff' => LocationAuthorization.servicesOff,
         _ => LocationAuthorization.denied,
       };
 }
