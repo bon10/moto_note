@@ -95,12 +95,16 @@ class RideStop {
   final double latitude;
   final double longitude;
 
+  /// 利用者がその停車に付けたメモ（立ち寄った店の名前など）。付けていなければ空文字
+  final String memo;
+
   const RideStop({
     required this.id,
     required this.startedAt,
     this.endedAt,
     required this.latitude,
     required this.longitude,
+    this.memo = '',
   });
 }
 

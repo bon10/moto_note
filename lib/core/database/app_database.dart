@@ -168,6 +168,9 @@ class RideStops extends Table {
   DateTimeColumn get endedAt => dateTime().nullable()();
   RealColumn get latitude => real()();
   RealColumn get longitude => real()();
+
+  /// 利用者がその停車に付けたメモ（立ち寄った店の名前など）。付けていなければ空文字
+  TextColumn get memo => text().withDefault(const Constant(''))();
 }
 
 /// 移動ログの区間に付けた感想。
@@ -207,9 +210,9 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
   /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加 /
-  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加
+  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -239,6 +242,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from >= 5 && from < 6) {
             await m.addColumn(rideLogs, rideLogs.departedAt);
+          }
+          // 4 以前から上げるときは、上の createTable が今の定義（メモの列を含む）で表を作る
+          if (from >= 5 && from < 7) {
+            await m.addColumn(rideStops, rideStops.memo);
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする
