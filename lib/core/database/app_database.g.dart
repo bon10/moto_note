@@ -3664,9 +3664,16 @@ class $RideStopsTable extends RideStops
   late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
       'longitude', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _memoMeta = const VerificationMeta('memo');
+  @override
+  late final GeneratedColumn<String> memo = GeneratedColumn<String>(
+      'memo', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, rideLogId, startedAt, endedAt, latitude, longitude];
+      [id, rideLogId, startedAt, endedAt, latitude, longitude, memo];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3710,6 +3717,10 @@ class $RideStopsTable extends RideStops
     } else if (isInserting) {
       context.missing(_longitudeMeta);
     }
+    if (data.containsKey('memo')) {
+      context.handle(
+          _memoMeta, memo.isAcceptableOrUnknown(data['memo']!, _memoMeta));
+    }
     return context;
   }
 
@@ -3731,6 +3742,8 @@ class $RideStopsTable extends RideStops
           .read(DriftSqlType.double, data['${effectivePrefix}latitude'])!,
       longitude: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}longitude'])!,
+      memo: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}memo'])!,
     );
   }
 
@@ -3747,13 +3760,17 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
   final DateTime? endedAt;
   final double latitude;
   final double longitude;
+
+  /// 利用者がその停車に付けたメモ（立ち寄った店の名前など）。付けていなければ空文字
+  final String memo;
   const RideStopRow(
       {required this.id,
       required this.rideLogId,
       required this.startedAt,
       this.endedAt,
       required this.latitude,
-      required this.longitude});
+      required this.longitude,
+      required this.memo});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3765,6 +3782,7 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
     }
     map['latitude'] = Variable<double>(latitude);
     map['longitude'] = Variable<double>(longitude);
+    map['memo'] = Variable<String>(memo);
     return map;
   }
 
@@ -3778,6 +3796,7 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
           : Value(endedAt),
       latitude: Value(latitude),
       longitude: Value(longitude),
+      memo: Value(memo),
     );
   }
 
@@ -3791,6 +3810,7 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       latitude: serializer.fromJson<double>(json['latitude']),
       longitude: serializer.fromJson<double>(json['longitude']),
+      memo: serializer.fromJson<String>(json['memo']),
     );
   }
   @override
@@ -3803,6 +3823,7 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'latitude': serializer.toJson<double>(latitude),
       'longitude': serializer.toJson<double>(longitude),
+      'memo': serializer.toJson<String>(memo),
     };
   }
 
@@ -3812,7 +3833,8 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
           DateTime? startedAt,
           Value<DateTime?> endedAt = const Value.absent(),
           double? latitude,
-          double? longitude}) =>
+          double? longitude,
+          String? memo}) =>
       RideStopRow(
         id: id ?? this.id,
         rideLogId: rideLogId ?? this.rideLogId,
@@ -3820,6 +3842,7 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
         endedAt: endedAt.present ? endedAt.value : this.endedAt,
         latitude: latitude ?? this.latitude,
         longitude: longitude ?? this.longitude,
+        memo: memo ?? this.memo,
       );
   RideStopRow copyWithCompanion(RideStopsCompanion data) {
     return RideStopRow(
@@ -3829,6 +3852,7 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       latitude: data.latitude.present ? data.latitude.value : this.latitude,
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      memo: data.memo.present ? data.memo.value : this.memo,
     );
   }
 
@@ -3840,14 +3864,15 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude')
+          ..write('longitude: $longitude, ')
+          ..write('memo: $memo')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, rideLogId, startedAt, endedAt, latitude, longitude);
+      Object.hash(id, rideLogId, startedAt, endedAt, latitude, longitude, memo);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3857,7 +3882,8 @@ class RideStopRow extends DataClass implements Insertable<RideStopRow> {
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.latitude == this.latitude &&
-          other.longitude == this.longitude);
+          other.longitude == this.longitude &&
+          other.memo == this.memo);
 }
 
 class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
@@ -3867,6 +3893,7 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
   final Value<DateTime?> endedAt;
   final Value<double> latitude;
   final Value<double> longitude;
+  final Value<String> memo;
   const RideStopsCompanion({
     this.id = const Value.absent(),
     this.rideLogId = const Value.absent(),
@@ -3874,6 +3901,7 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
     this.endedAt = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
+    this.memo = const Value.absent(),
   });
   RideStopsCompanion.insert({
     this.id = const Value.absent(),
@@ -3882,6 +3910,7 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
     this.endedAt = const Value.absent(),
     required double latitude,
     required double longitude,
+    this.memo = const Value.absent(),
   })  : rideLogId = Value(rideLogId),
         startedAt = Value(startedAt),
         latitude = Value(latitude),
@@ -3893,6 +3922,7 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
     Expression<DateTime>? endedAt,
     Expression<double>? latitude,
     Expression<double>? longitude,
+    Expression<String>? memo,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3901,6 +3931,7 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
       if (endedAt != null) 'ended_at': endedAt,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
+      if (memo != null) 'memo': memo,
     });
   }
 
@@ -3910,7 +3941,8 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
       Value<DateTime>? startedAt,
       Value<DateTime?>? endedAt,
       Value<double>? latitude,
-      Value<double>? longitude}) {
+      Value<double>? longitude,
+      Value<String>? memo}) {
     return RideStopsCompanion(
       id: id ?? this.id,
       rideLogId: rideLogId ?? this.rideLogId,
@@ -3918,6 +3950,7 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
       endedAt: endedAt ?? this.endedAt,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      memo: memo ?? this.memo,
     );
   }
 
@@ -3942,6 +3975,9 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
     if (longitude.present) {
       map['longitude'] = Variable<double>(longitude.value);
     }
+    if (memo.present) {
+      map['memo'] = Variable<String>(memo.value);
+    }
     return map;
   }
 
@@ -3953,7 +3989,8 @@ class RideStopsCompanion extends UpdateCompanion<RideStopRow> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('latitude: $latitude, ')
-          ..write('longitude: $longitude')
+          ..write('longitude: $longitude, ')
+          ..write('memo: $memo')
           ..write(')'))
         .toString();
   }
@@ -7811,6 +7848,7 @@ typedef $$RideStopsTableCreateCompanionBuilder = RideStopsCompanion Function({
   Value<DateTime?> endedAt,
   required double latitude,
   required double longitude,
+  Value<String> memo,
 });
 typedef $$RideStopsTableUpdateCompanionBuilder = RideStopsCompanion Function({
   Value<int> id,
@@ -7819,6 +7857,7 @@ typedef $$RideStopsTableUpdateCompanionBuilder = RideStopsCompanion Function({
   Value<DateTime?> endedAt,
   Value<double> latitude,
   Value<double> longitude,
+  Value<String> memo,
 });
 
 final class $$RideStopsTableReferences
@@ -7863,6 +7902,9 @@ class $$RideStopsTableFilterComposer
 
   ColumnFilters<double> get longitude => $composableBuilder(
       column: $table.longitude, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get memo => $composableBuilder(
+      column: $table.memo, builder: (column) => ColumnFilters(column));
 
   $$RideLogsTableFilterComposer get rideLogId {
     final $$RideLogsTableFilterComposer composer = $composerBuilder(
@@ -7909,6 +7951,9 @@ class $$RideStopsTableOrderingComposer
   ColumnOrderings<double> get longitude => $composableBuilder(
       column: $table.longitude, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get memo => $composableBuilder(
+      column: $table.memo, builder: (column) => ColumnOrderings(column));
+
   $$RideLogsTableOrderingComposer get rideLogId {
     final $$RideLogsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -7953,6 +7998,9 @@ class $$RideStopsTableAnnotationComposer
 
   GeneratedColumn<double> get longitude =>
       $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<String> get memo =>
+      $composableBuilder(column: $table.memo, builder: (column) => column);
 
   $$RideLogsTableAnnotationComposer get rideLogId {
     final $$RideLogsTableAnnotationComposer composer = $composerBuilder(
@@ -8004,6 +8052,7 @@ class $$RideStopsTableTableManager extends RootTableManager<
             Value<DateTime?> endedAt = const Value.absent(),
             Value<double> latitude = const Value.absent(),
             Value<double> longitude = const Value.absent(),
+            Value<String> memo = const Value.absent(),
           }) =>
               RideStopsCompanion(
             id: id,
@@ -8012,6 +8061,7 @@ class $$RideStopsTableTableManager extends RootTableManager<
             endedAt: endedAt,
             latitude: latitude,
             longitude: longitude,
+            memo: memo,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -8020,6 +8070,7 @@ class $$RideStopsTableTableManager extends RootTableManager<
             Value<DateTime?> endedAt = const Value.absent(),
             required double latitude,
             required double longitude,
+            Value<String> memo = const Value.absent(),
           }) =>
               RideStopsCompanion.insert(
             id: id,
@@ -8028,6 +8079,7 @@ class $$RideStopsTableTableManager extends RootTableManager<
             endedAt: endedAt,
             latitude: latitude,
             longitude: longitude,
+            memo: memo,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (

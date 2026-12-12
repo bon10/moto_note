@@ -41,8 +41,86 @@ void main() {
     await tester.pump();
     final cam = camera(tester);
     expect(cam.zoom, greaterThan(12));
-    expect(cam.visibleBounds.contains(LatLng(route.first.latitude, route.first.longitude)), isTrue);
-    expect(cam.visibleBounds.contains(LatLng(route.last.latitude, route.last.longitude)), isTrue);
+    expect(
+        cam.visibleBounds
+            .contains(LatLng(route.first.latitude, route.first.longitude)),
+        isTrue);
+    expect(
+        cam.visibleBounds
+            .contains(LatLng(route.last.latitude, route.last.longitude)),
+        isTrue);
+  });
+
+  group('停車の印のタップ', () {
+    RideStop stop(int id, double lat, double lng) => RideStop(
+          id: id,
+          startedAt: DateTime(2026, 12, 8, 20, id),
+          latitude: lat,
+          longitude: lng,
+        );
+
+    Future<List<List<int>>> pumpAndTapEach(
+        WidgetTester tester, List<RideStop> stops) async {
+      final tapped = <List<int>>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 320,
+            height: 320,
+            child: RideRouteMap(
+              points: route,
+              stops: stops,
+              onStopsTap: (s) => tapped.add([for (final x in s) x.id]),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      final marks = find.byIcon(Icons.local_parking);
+      for (var i = 0; i < stops.length; i++) {
+        await tester.tap(marks.at(i), warnIfMissed: false);
+      }
+      return tapped;
+    }
+
+    testWidgets('離れた印をタップすると、その停車だけを渡す', (tester) async {
+      // 経路（約 2km）の両端近く。320px の地図では 100px 以上離れる
+      final tapped = await pumpAndTapEach(
+          tester, [stop(1, 35.684, 139.770), stop(2, 35.692, 139.777)]);
+      expect(tapped, [
+        [1],
+        [2]
+      ]);
+    });
+
+    testWidgets('重なって見える印をタップすると、重なっている停車をすべて古い順に渡す', (tester) async {
+      // 1 と 2 は約 20m しか離れておらず、経路全体を出す倍率では同じ場所に重なる。
+      // 重なった印は上の 1 つ（後に描く 2）がタップを受ける
+      final tapped = await pumpAndTapEach(tester, [
+        stop(1, 35.6880, 139.7735),
+        stop(2, 35.6881, 139.7736),
+        stop(3, 35.684, 139.770),
+      ]);
+      expect(tapped, [
+        [1, 2],
+        [1, 2],
+        [3]
+      ]);
+    });
+
+    testWidgets('onStopsTap を渡さなければ、印は押せない', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: RideRouteMap(points: route, stops: [stop(1, 35.688, 139.7735)]),
+      ));
+      await tester.pump();
+      expect(
+        find.ancestor(
+            of: find.byIcon(Icons.local_parking),
+            matching: find.byType(GestureDetector)),
+        findsNothing,
+      );
+    });
   });
 
   testWidgets('出典を、地図に重ねず地図の真下に出す', (tester) async {

@@ -10,6 +10,12 @@ import '../map_style.dart';
 /// 明るい地図の上で目立たなかったため、どちらでも同じ濃い青にする
 const _routeColor = Color(0xFF1565C0);
 
+/// 停車の印（P）の直径
+const _stopDotSize = 28.0;
+
+/// 押せる停車の印の、タップを受ける範囲の一辺。印そのもの（[_stopDotSize]）は指で押すには小さいため広げる
+const _stopTapSize = 44.0;
+
 /// 移動ログの経路を地図に描く。
 ///
 /// 地図は OpenFreeMap（[loadRideMapStyle]）。地図の真下に出典を出す。地図の上に重ねると経路や
@@ -30,6 +36,11 @@ class RideRouteMap extends StatefulWidget {
   /// 点が増えたら、最後の点が真ん中に来るよう地図を動かすか。記録中の画面で使う
   final bool follow;
 
+  /// 停車の印（P）がタップされたときに呼ぶ。null なら印は押せない。
+  /// 渡すのは、タップされた停車と、今の倍率でその印に重なって見える停車（始まりの古い順）。
+  /// 重なった印は上の 1 つしか押せないため、呼ぶ側でどの停車かを選べるようにする
+  final void Function(List<RideStop> stops)? onStopsTap;
+
   const RideRouteMap({
     super.key,
     required this.points,
@@ -37,6 +48,7 @@ class RideRouteMap extends StatefulWidget {
     this.highlight,
     this.interactive = true,
     this.follow = false,
+    this.onStopsTap,
   });
 
   @override
@@ -94,6 +106,20 @@ class _RideRouteMapState extends State<RideRouteMap> {
         padding: const EdgeInsets.all(32),
         maxZoom: 17,
       );
+
+  /// [tapped] と、画面の上で [tapped] の印に重なって見える停車
+  List<RideStop> _stopsOverlapping(RideStop tapped) {
+    final camera = _controller.camera;
+    Offset onScreen(RideStop s) =>
+        camera.latLngToScreenOffset(LatLng(s.latitude, s.longitude));
+    final at = onScreen(tapped);
+    return [
+      for (final stop in widget.stops)
+        if (stop.id == tapped.id ||
+            (onScreen(stop) - at).distance < _stopDotSize)
+          stop,
+    ];
+  }
 
   @override
   void dispose() {
@@ -167,6 +193,7 @@ class _RideRouteMapState extends State<RideRouteMap> {
     List<LatLng> coords,
   ) {
     final stops = widget.stops;
+    final onStopsTap = widget.onStopsTap;
     return FlutterMap(
       mapController: _controller,
       options: options,
@@ -205,25 +232,47 @@ class _RideRouteMapState extends State<RideRouteMap> {
         ]),
         MarkerLayer(markers: [
           for (final stop in stops)
-            Marker(
-              point: LatLng(stop.latitude, stop.longitude),
-              width: 28,
-              height: 28,
-              child: const _Dot(color: Colors.grey, icon: Icons.local_parking),
-            ),
+            if (onStopsTap == null)
+              Marker(
+                point: LatLng(stop.latitude, stop.longitude),
+                width: _stopDotSize,
+                height: _stopDotSize,
+                child:
+                    const _Dot(color: Colors.grey, icon: Icons.local_parking),
+              )
+            else
+              Marker(
+                point: LatLng(stop.latitude, stop.longitude),
+                width: _stopTapSize,
+                height: _stopTapSize,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onStopsTap(_stopsOverlapping(stop)),
+                  child: const Padding(
+                    padding: EdgeInsets.all((_stopTapSize - _stopDotSize) / 2),
+                    child: _Dot(color: Colors.grey, icon: Icons.local_parking),
+                  ),
+                ),
+              ),
+          // 出発・到着の旗はタップを受けず、下に隠れた停車の印へ通す。
+          // 到着した地点での停車は、印が到着の旗の下に隠れるため
           if (coords.isNotEmpty)
             Marker(
               point: coords.first,
               width: 28,
               height: 28,
-              child: const _Dot(color: Colors.green, icon: Icons.flag),
+              child: const IgnorePointer(
+                child: _Dot(color: Colors.green, icon: Icons.flag),
+              ),
             ),
           if (coords.length >= 2)
             Marker(
               point: coords.last,
               width: 28,
               height: 28,
-              child: const _Dot(color: Colors.red, icon: Icons.sports_score),
+              child: const IgnorePointer(
+                child: _Dot(color: Colors.red, icon: Icons.sports_score),
+              ),
             ),
         ]),
       ],

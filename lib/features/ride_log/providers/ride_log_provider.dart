@@ -353,6 +353,12 @@ class RideLogRepository {
     return rows.map(_toStop).toList();
   }
 
+  /// 停車のメモを保存する。前後の空白は除き、空にすればメモを消す
+  Future<void> saveStopMemo(int stopId, String memo) async {
+    await (_db.update(_db.rideStops)..where((t) => t.id.equals(stopId)))
+        .write(RideStopsCompanion(memo: Value(memo.trim())));
+  }
+
   // ---- 区間の感想 ----
 
   Stream<List<RideSegmentComment>> watchComments(String rideId) {
@@ -427,6 +433,7 @@ class RideLogRepository {
         endedAt: row.endedAt,
         latitude: row.latitude,
         longitude: row.longitude,
+        memo: row.memo,
       );
 
   RideSegmentComment _toComment(RideSegmentCommentRow row) =>

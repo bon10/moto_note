@@ -16,6 +16,9 @@ import 'package:moto_note/features/ride_log/providers/ride_log_provider.dart';
 import 'package:moto_note/features/ride_log/ride_math.dart';
 import 'package:moto_note/features/ride_log/ride_recorder.dart';
 import 'package:moto_note/features/ride_log/ride_tracker.dart';
+import 'package:moto_note/features/ride_log/screens/ride_detail_screen.dart';
+import 'package:moto_note/features/ride_log/widgets/ride_route_map.dart';
+import 'package:moto_note/features/ride_log/widgets/ride_stop_sheet.dart';
 import 'package:moto_note/features/shell/record_kind.dart';
 import 'package:moto_note/features/shell/record_usage.dart';
 import 'package:moto_note/features/statistics/review_summary.dart';
@@ -439,7 +442,8 @@ void main() {
         point(now.add(const Duration(seconds: 21)), 35.001),
         point(now.add(const Duration(seconds: 41)), 35.002),
       ]);
-      tracker.queued.add(RideAbandonEvent(now.add(const Duration(minutes: 30))));
+      tracker.queued
+          .add(RideAbandonEvent(now.add(const Duration(minutes: 30))));
       await recorder.sync();
       expect((await rides.getRide(ride.id))!.isRecording, isTrue);
     });
@@ -585,7 +589,8 @@ void main() {
       expect(result(), isNull);
     });
 
-    testWidgets('端末全体の位置情報サービスがオフのときは、位置情報サービスをオンにするよう案内し、記録を始めない', (tester) async {
+    testWidgets('端末全体の位置情報サービスがオフのときは、位置情報サービスをオンにするよう案内し、記録を始めない',
+        (tester) async {
       final result = await start(tester, LocationAuthorization.servicesOff);
       expect(find.text('位置情報サービスがオフになっています'), findsOneWidget);
       expect(find.textContaining('「プライバシーとセキュリティ」→「位置情報サービス」'), findsOneWidget);
@@ -626,6 +631,223 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     container.dispose();
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  group('停車のメモ', () {
+    /// 保存した移動ログを、[count] 回の停車（15 分ずつ、1 時間おき）と一緒に作る
+    Future<RideLog> savedRideWithStops(int count) async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      await db.batch((b) {
+        b.insertAll(db.ridePoints, [
+          for (var i = 0; i <= count; i++)
+            RidePointsCompanion.insert(
+              rideLogId: ride.id,
+              recordedAt: t0.add(Duration(hours: i)),
+              latitude: 35.0 + 0.1 * i,
+              longitude: 139,
+              accuracy: 5,
+            ),
+        ]);
+        b.insertAll(db.rideStops, [
+          for (var i = 0; i < count; i++)
+            RideStopsCompanion.insert(
+              rideLogId: ride.id,
+              startedAt: t0.add(Duration(hours: i, minutes: 30)),
+              endedAt: Value(t0.add(Duration(hours: i, minutes: 45))),
+              latitude: 35.05 + 0.1 * i,
+              longitude: 139,
+            ),
+        ]);
+      });
+      await (db.update(db.rideLogs)..where((t) => t.id.equals(ride.id)))
+          .write(RideLogsCompanion(
+        status: const Value(RideStatus.saved),
+        departedAt: Value(t0),
+        endedAt: Value(t0.add(Duration(hours: count))),
+      ));
+      return (await rides.getRide(ride.id))!;
+    }
+
+    Future<ProviderContainer> pumpDetail(
+        WidgetTester tester, RideLog ride) async {
+      final container = ProviderContainer(overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        rideTrackerProvider.overrideWithValue(FakeRideTracker()),
+      ]);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: RideDetailScreen(rideId: ride.id)),
+      ));
+      await _settle(tester);
+      return container;
+    }
+
+    Future<void> close(WidgetTester tester, ProviderContainer container) async {
+      await tester.pumpWidget(const SizedBox());
+      container.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    test('メモは前後の空白を除いて保存し、空にすると消える。付けていない停車は空文字', () async {
+      final ride = await rides.startRide(bike.id, now: t0);
+      await rides.applyEvents(ride.id, [
+        point(t0.add(const Duration(minutes: 1)), 35.0),
+        point(t0.add(const Duration(minutes: 2)), 35.01),
+        RideStopEvent(
+            at: t0.add(const Duration(minutes: 3)),
+            latitude: 35.01,
+            longitude: 139),
+      ]);
+      final stop = (await rides.getStops(ride.id)).single;
+      expect(stop.memo, '');
+
+      await rides.saveStopMemo(stop.id, ' クレープ\n');
+      expect((await rides.getStops(ride.id)).single.memo, 'クレープ');
+
+      // 記録中に付けたメモは、走り出して停車が閉じても、保存しても残る
+      await rides.applyEvents(
+          ride.id, [RideResumeEvent(t0.add(const Duration(minutes: 20)))]);
+      await rides.saveRide(ride.id, now: t0.add(const Duration(hours: 1)));
+      final closed = (await rides.getStops(ride.id)).single;
+      expect(closed.endedAt, t0.add(const Duration(minutes: 20)));
+      expect(closed.memo, 'クレープ');
+
+      await rides.saveStopMemo(stop.id, '  ');
+      expect((await rides.getStops(ride.id)).single.memo, '');
+    });
+
+    test('停車の時刻と長さの表し方。動き出していない停車は「停車中」', () {
+      RideStop stop(DateTime? end) => RideStop(
+          id: 1,
+          startedAt: DateTime(2026, 12, 12, 14, 44),
+          endedAt: end,
+          latitude: 35,
+          longitude: 139);
+      expect(formatRideStopTime(stop(DateTime(2026, 12, 12, 14, 59))),
+          '14:44 〜 14:59（15分）');
+      expect(formatRideStopTime(stop(null)), '14:44 〜（停車中）');
+    });
+
+    testWidgets('保存した移動ログの画面に停車を一覧で出し、行からメモを書いて保存できる', (tester) async {
+      final ride = (await tester.runAsync(() => savedRideWithStops(2)))!;
+      final container = await pumpDetail(tester, ride);
+
+      expect(find.text('停車 2 回・計 30分'), findsOneWidget);
+      expect(find.text('9:30 〜 9:45（15分）'), findsOneWidget);
+      final second = find.text('10:30 〜 10:45（15分）');
+      await tester.ensureVisible(second);
+      await tester.pump();
+      await tester.tap(second);
+      await _settle(tester);
+
+      // 下から出る画面に、その停車の時刻と長さが出る
+      expect(second, findsNWidgets(2));
+      await tester.enterText(find.byType(TextField), 'トイレ休憩');
+      await tester.tap(find.text('保存'));
+      await _settle(tester);
+
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('トイレ休憩'), findsOneWidget);
+      final stops = (await tester.runAsync(() => rides.getStops(ride.id)))!;
+      expect([for (final s in stops) s.memo], ['', 'トイレ休憩']);
+
+      // 書いたメモを開き直すと、入力欄に入っている
+      await tester.tap(find.text('トイレ休憩'));
+      await _settle(tester);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          'トイレ休憩');
+
+      await close(tester, container);
+    });
+
+    testWidgets('地図の P の印をタップすると、その停車のメモを書く画面が出る', (tester) async {
+      final ride = (await tester.runAsync(() => savedRideWithStops(2)))!;
+      final container = await pumpDetail(tester, ride);
+
+      final marks = find.descendant(
+          of: find.byType(RideRouteMap),
+          matching: find.byIcon(Icons.local_parking));
+      expect(marks, findsNWidgets(2));
+      await tester.tap(marks.first);
+      await _settle(tester);
+
+      expect(find.text('9:30 〜 9:45（15分）'), findsNWidgets(2));
+      await tester.enterText(find.byType(TextField), 'クレープ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      final stops = (await tester.runAsync(() => rides.getStops(ride.id)))!;
+      expect(stops.first.memo, 'クレープ');
+
+      await close(tester, container);
+    });
+
+    testWidgets('停車が 5 回より多いときは、最初の 5 回だけを出し、残りはボタンで開く', (tester) async {
+      final ride = (await tester.runAsync(() => savedRideWithStops(7)))!;
+      final container = await pumpDetail(tester, ride);
+
+      expect(find.byType(RideStopTile, skipOffstage: false), findsNWidgets(5));
+      final more = find.text('残り 2 回を表示', skipOffstage: false);
+      await tester.ensureVisible(more);
+      await tester.pump();
+      await tester.tap(more);
+      await tester.pump();
+      expect(find.byType(RideStopTile, skipOffstage: false), findsNWidgets(7));
+      expect(find.text('たたむ', skipOffstage: false), findsOneWidget);
+
+      await close(tester, container);
+    });
+
+    testWidgets('記録中の画面でも、走り出したあとは P の印からメモを書ける。走り出す前は押せない', (tester) async {
+      final ride =
+          (await tester.runAsync(() => rides.startRide(bike.id, now: t0)))!;
+      await tester.runAsync(() => db.into(db.rideStops).insert(
+          RideStopsCompanion.insert(
+              rideLogId: ride.id,
+              startedAt: t0.add(const Duration(minutes: 5)),
+              latitude: 35,
+              longitude: 139)));
+      await tester.runAsync(() => db.into(db.ridePoints).insert(
+          RidePointsCompanion.insert(
+              rideLogId: ride.id,
+              recordedAt: t0.add(const Duration(minutes: 4)),
+              latitude: 35,
+              longitude: 139,
+              accuracy: 5)));
+      final container = await pumpDetail(tester, ride);
+      final mark = find.descendant(
+          of: find.byType(RideRouteMap),
+          matching: find.byIcon(Icons.local_parking));
+
+      // 走り出す前の停車は、走り出したときに消すので、メモを書かせない
+      await tester.tap(mark, warnIfMissed: false);
+      await _settle(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('メモ'), findsNothing);
+
+      await tester.runAsync(() => (db.update(db.rideLogs)
+            ..where((t) => t.id.equals(ride.id)))
+          .write(RideLogsCompanion(
+              departedAt: Value(t0), status: const Value(RideStatus.stopped))));
+      await _settle(tester);
+      await tester.tap(mark);
+      await _settle(tester);
+      expect(find.text('9:05 〜（停車中）'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '道の駅');
+      await tester.tap(find.text('保存'));
+      await _settle(tester);
+      final stops = (await tester.runAsync(() => rides.getStops(ride.id)))!;
+      expect(stops.single.memo, '道の駅');
+
+      // 今の停車の印は今いる地点の旗の下に隠れるので、「停車中」の横のボタンからも書ける
+      await tester.tap(find.text('メモ'));
+      await _settle(tester);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          '道の駅');
+      await tester.tapAt(const Offset(10, 10));
+      await _settle(tester);
+
+      await close(tester, container);
+    });
   });
 
   test('平均速度は停車を除いた走行時間で求め、走行時間が 0 なら「—」', () {
