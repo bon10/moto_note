@@ -191,9 +191,6 @@ class RideLogRepository {
             if (status != RideStatus.stopped) continue;
             status = RideStatus.moving;
             await _closeOpenStops(rideId, event.at);
-          case RideAbandonEvent():
-            // 移動ログごと消すのは RideRecorder.sync が行う
-            break;
         }
       }
 
