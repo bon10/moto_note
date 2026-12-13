@@ -1934,6 +1934,22 @@ class $FuelRecordsTable extends FuelRecords
   late final GeneratedColumn<int> mileage = GeneratedColumn<int>(
       'mileage', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _tripDistanceMeta =
+      const VerificationMeta('tripDistance');
+  @override
+  late final GeneratedColumn<int> tripDistance = GeneratedColumn<int>(
+      'trip_distance', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _isMileageEstimatedMeta =
+      const VerificationMeta('isMileageEstimated');
+  @override
+  late final GeneratedColumn<bool> isMileageEstimated = GeneratedColumn<bool>(
+      'is_mileage_estimated', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_mileage_estimated" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _litersMeta = const VerificationMeta('liters');
   @override
   late final GeneratedColumn<double> liters = GeneratedColumn<double>(
@@ -1972,6 +1988,8 @@ class $FuelRecordsTable extends FuelRecords
         bikeId,
         date,
         mileage,
+        tripDistance,
+        isMileageEstimated,
         liters,
         cost,
         isFullTank,
@@ -2010,6 +2028,18 @@ class $FuelRecordsTable extends FuelRecords
           mileage.isAcceptableOrUnknown(data['mileage']!, _mileageMeta));
     } else if (isInserting) {
       context.missing(_mileageMeta);
+    }
+    if (data.containsKey('trip_distance')) {
+      context.handle(
+          _tripDistanceMeta,
+          tripDistance.isAcceptableOrUnknown(
+              data['trip_distance']!, _tripDistanceMeta));
+    }
+    if (data.containsKey('is_mileage_estimated')) {
+      context.handle(
+          _isMileageEstimatedMeta,
+          isMileageEstimated.isAcceptableOrUnknown(
+              data['is_mileage_estimated']!, _isMileageEstimatedMeta));
     }
     if (data.containsKey('liters')) {
       context.handle(_litersMeta,
@@ -2056,6 +2086,10 @@ class $FuelRecordsTable extends FuelRecords
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
       mileage: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}mileage'])!,
+      tripDistance: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}trip_distance']),
+      isMileageEstimated: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}is_mileage_estimated'])!,
       liters: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}liters'])!,
       cost: attachedDatabase.typeMapping
@@ -2080,6 +2114,12 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
   final String bikeId;
   final DateTime date;
   final int mileage;
+
+  /// 前回の満タンから走った距離（km）。満タンからの距離で入力した満タンの記録だけが持つ
+  final int? tripDistance;
+
+  /// mileage が、満タンからの距離で入力したときに本アプリが入れた推定値か
+  final bool isMileageEstimated;
   final double liters;
   final int? cost;
   final bool isFullTank;
@@ -2090,6 +2130,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       required this.bikeId,
       required this.date,
       required this.mileage,
+      this.tripDistance,
+      required this.isMileageEstimated,
       required this.liters,
       this.cost,
       required this.isFullTank,
@@ -2102,6 +2144,10 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
     map['bike_id'] = Variable<String>(bikeId);
     map['date'] = Variable<DateTime>(date);
     map['mileage'] = Variable<int>(mileage);
+    if (!nullToAbsent || tripDistance != null) {
+      map['trip_distance'] = Variable<int>(tripDistance);
+    }
+    map['is_mileage_estimated'] = Variable<bool>(isMileageEstimated);
     map['liters'] = Variable<double>(liters);
     if (!nullToAbsent || cost != null) {
       map['cost'] = Variable<int>(cost);
@@ -2118,6 +2164,10 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       bikeId: Value(bikeId),
       date: Value(date),
       mileage: Value(mileage),
+      tripDistance: tripDistance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tripDistance),
+      isMileageEstimated: Value(isMileageEstimated),
       liters: Value(liters),
       cost: cost == null && nullToAbsent ? const Value.absent() : Value(cost),
       isFullTank: Value(isFullTank),
@@ -2134,6 +2184,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       bikeId: serializer.fromJson<String>(json['bikeId']),
       date: serializer.fromJson<DateTime>(json['date']),
       mileage: serializer.fromJson<int>(json['mileage']),
+      tripDistance: serializer.fromJson<int?>(json['tripDistance']),
+      isMileageEstimated: serializer.fromJson<bool>(json['isMileageEstimated']),
       liters: serializer.fromJson<double>(json['liters']),
       cost: serializer.fromJson<int?>(json['cost']),
       isFullTank: serializer.fromJson<bool>(json['isFullTank']),
@@ -2149,6 +2201,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       'bikeId': serializer.toJson<String>(bikeId),
       'date': serializer.toJson<DateTime>(date),
       'mileage': serializer.toJson<int>(mileage),
+      'tripDistance': serializer.toJson<int?>(tripDistance),
+      'isMileageEstimated': serializer.toJson<bool>(isMileageEstimated),
       'liters': serializer.toJson<double>(liters),
       'cost': serializer.toJson<int?>(cost),
       'isFullTank': serializer.toJson<bool>(isFullTank),
@@ -2162,6 +2216,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
           String? bikeId,
           DateTime? date,
           int? mileage,
+          Value<int?> tripDistance = const Value.absent(),
+          bool? isMileageEstimated,
           double? liters,
           Value<int?> cost = const Value.absent(),
           bool? isFullTank,
@@ -2172,6 +2228,9 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
         bikeId: bikeId ?? this.bikeId,
         date: date ?? this.date,
         mileage: mileage ?? this.mileage,
+        tripDistance:
+            tripDistance.present ? tripDistance.value : this.tripDistance,
+        isMileageEstimated: isMileageEstimated ?? this.isMileageEstimated,
         liters: liters ?? this.liters,
         cost: cost.present ? cost.value : this.cost,
         isFullTank: isFullTank ?? this.isFullTank,
@@ -2184,6 +2243,12 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
       date: data.date.present ? data.date.value : this.date,
       mileage: data.mileage.present ? data.mileage.value : this.mileage,
+      tripDistance: data.tripDistance.present
+          ? data.tripDistance.value
+          : this.tripDistance,
+      isMileageEstimated: data.isMileageEstimated.present
+          ? data.isMileageEstimated.value
+          : this.isMileageEstimated,
       liters: data.liters.present ? data.liters.value : this.liters,
       cost: data.cost.present ? data.cost.value : this.cost,
       isFullTank:
@@ -2200,6 +2265,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
           ..write('bikeId: $bikeId, ')
           ..write('date: $date, ')
           ..write('mileage: $mileage, ')
+          ..write('tripDistance: $tripDistance, ')
+          ..write('isMileageEstimated: $isMileageEstimated, ')
           ..write('liters: $liters, ')
           ..write('cost: $cost, ')
           ..write('isFullTank: $isFullTank, ')
@@ -2210,8 +2277,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, bikeId, date, mileage, liters, cost,
-      isFullTank, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, bikeId, date, mileage, tripDistance,
+      isMileageEstimated, liters, cost, isFullTank, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2220,6 +2287,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
           other.bikeId == this.bikeId &&
           other.date == this.date &&
           other.mileage == this.mileage &&
+          other.tripDistance == this.tripDistance &&
+          other.isMileageEstimated == this.isMileageEstimated &&
           other.liters == this.liters &&
           other.cost == this.cost &&
           other.isFullTank == this.isFullTank &&
@@ -2232,6 +2301,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
   final Value<String> bikeId;
   final Value<DateTime> date;
   final Value<int> mileage;
+  final Value<int?> tripDistance;
+  final Value<bool> isMileageEstimated;
   final Value<double> liters;
   final Value<int?> cost;
   final Value<bool> isFullTank;
@@ -2243,6 +2314,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
     this.bikeId = const Value.absent(),
     this.date = const Value.absent(),
     this.mileage = const Value.absent(),
+    this.tripDistance = const Value.absent(),
+    this.isMileageEstimated = const Value.absent(),
     this.liters = const Value.absent(),
     this.cost = const Value.absent(),
     this.isFullTank = const Value.absent(),
@@ -2255,6 +2328,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
     required String bikeId,
     required DateTime date,
     required int mileage,
+    this.tripDistance = const Value.absent(),
+    this.isMileageEstimated = const Value.absent(),
     required double liters,
     this.cost = const Value.absent(),
     this.isFullTank = const Value.absent(),
@@ -2273,6 +2348,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
     Expression<String>? bikeId,
     Expression<DateTime>? date,
     Expression<int>? mileage,
+    Expression<int>? tripDistance,
+    Expression<bool>? isMileageEstimated,
     Expression<double>? liters,
     Expression<int>? cost,
     Expression<bool>? isFullTank,
@@ -2285,6 +2362,9 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
       if (bikeId != null) 'bike_id': bikeId,
       if (date != null) 'date': date,
       if (mileage != null) 'mileage': mileage,
+      if (tripDistance != null) 'trip_distance': tripDistance,
+      if (isMileageEstimated != null)
+        'is_mileage_estimated': isMileageEstimated,
       if (liters != null) 'liters': liters,
       if (cost != null) 'cost': cost,
       if (isFullTank != null) 'is_full_tank': isFullTank,
@@ -2299,6 +2379,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
       Value<String>? bikeId,
       Value<DateTime>? date,
       Value<int>? mileage,
+      Value<int?>? tripDistance,
+      Value<bool>? isMileageEstimated,
       Value<double>? liters,
       Value<int?>? cost,
       Value<bool>? isFullTank,
@@ -2310,6 +2392,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
       bikeId: bikeId ?? this.bikeId,
       date: date ?? this.date,
       mileage: mileage ?? this.mileage,
+      tripDistance: tripDistance ?? this.tripDistance,
+      isMileageEstimated: isMileageEstimated ?? this.isMileageEstimated,
       liters: liters ?? this.liters,
       cost: cost ?? this.cost,
       isFullTank: isFullTank ?? this.isFullTank,
@@ -2333,6 +2417,12 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
     }
     if (mileage.present) {
       map['mileage'] = Variable<int>(mileage.value);
+    }
+    if (tripDistance.present) {
+      map['trip_distance'] = Variable<int>(tripDistance.value);
+    }
+    if (isMileageEstimated.present) {
+      map['is_mileage_estimated'] = Variable<bool>(isMileageEstimated.value);
     }
     if (liters.present) {
       map['liters'] = Variable<double>(liters.value);
@@ -2362,6 +2452,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
           ..write('bikeId: $bikeId, ')
           ..write('date: $date, ')
           ..write('mileage: $mileage, ')
+          ..write('tripDistance: $tripDistance, ')
+          ..write('isMileageEstimated: $isMileageEstimated, ')
           ..write('liters: $liters, ')
           ..write('cost: $cost, ')
           ..write('isFullTank: $isFullTank, ')
@@ -6282,6 +6374,8 @@ typedef $$FuelRecordsTableCreateCompanionBuilder = FuelRecordsCompanion
   required String bikeId,
   required DateTime date,
   required int mileage,
+  Value<int?> tripDistance,
+  Value<bool> isMileageEstimated,
   required double liters,
   Value<int?> cost,
   Value<bool> isFullTank,
@@ -6295,6 +6389,8 @@ typedef $$FuelRecordsTableUpdateCompanionBuilder = FuelRecordsCompanion
   Value<String> bikeId,
   Value<DateTime> date,
   Value<int> mileage,
+  Value<int?> tripDistance,
+  Value<bool> isMileageEstimated,
   Value<double> liters,
   Value<int?> cost,
   Value<bool> isFullTank,
@@ -6339,6 +6435,13 @@ class $$FuelRecordsTableFilterComposer
 
   ColumnFilters<int> get mileage => $composableBuilder(
       column: $table.mileage, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get tripDistance => $composableBuilder(
+      column: $table.tripDistance, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isMileageEstimated => $composableBuilder(
+      column: $table.isMileageEstimated,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<double> get liters => $composableBuilder(
       column: $table.liters, builder: (column) => ColumnFilters(column));
@@ -6394,6 +6497,14 @@ class $$FuelRecordsTableOrderingComposer
   ColumnOrderings<int> get mileage => $composableBuilder(
       column: $table.mileage, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<int> get tripDistance => $composableBuilder(
+      column: $table.tripDistance,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isMileageEstimated => $composableBuilder(
+      column: $table.isMileageEstimated,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<double> get liters => $composableBuilder(
       column: $table.liters, builder: (column) => ColumnOrderings(column));
 
@@ -6447,6 +6558,12 @@ class $$FuelRecordsTableAnnotationComposer
 
   GeneratedColumn<int> get mileage =>
       $composableBuilder(column: $table.mileage, builder: (column) => column);
+
+  GeneratedColumn<int> get tripDistance => $composableBuilder(
+      column: $table.tripDistance, builder: (column) => column);
+
+  GeneratedColumn<bool> get isMileageEstimated => $composableBuilder(
+      column: $table.isMileageEstimated, builder: (column) => column);
 
   GeneratedColumn<double> get liters =>
       $composableBuilder(column: $table.liters, builder: (column) => column);
@@ -6511,6 +6628,8 @@ class $$FuelRecordsTableTableManager extends RootTableManager<
             Value<String> bikeId = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
             Value<int> mileage = const Value.absent(),
+            Value<int?> tripDistance = const Value.absent(),
+            Value<bool> isMileageEstimated = const Value.absent(),
             Value<double> liters = const Value.absent(),
             Value<int?> cost = const Value.absent(),
             Value<bool> isFullTank = const Value.absent(),
@@ -6523,6 +6642,8 @@ class $$FuelRecordsTableTableManager extends RootTableManager<
             bikeId: bikeId,
             date: date,
             mileage: mileage,
+            tripDistance: tripDistance,
+            isMileageEstimated: isMileageEstimated,
             liters: liters,
             cost: cost,
             isFullTank: isFullTank,
@@ -6535,6 +6656,8 @@ class $$FuelRecordsTableTableManager extends RootTableManager<
             required String bikeId,
             required DateTime date,
             required int mileage,
+            Value<int?> tripDistance = const Value.absent(),
+            Value<bool> isMileageEstimated = const Value.absent(),
             required double liters,
             Value<int?> cost = const Value.absent(),
             Value<bool> isFullTank = const Value.absent(),
@@ -6547,6 +6670,8 @@ class $$FuelRecordsTableTableManager extends RootTableManager<
             bikeId: bikeId,
             date: date,
             mileage: mileage,
+            tripDistance: tripDistance,
+            isMileageEstimated: isMileageEstimated,
             liters: liters,
             cost: cost,
             isFullTank: isFullTank,

@@ -37,7 +37,7 @@ class BikeFuelSection extends ConsumerWidget {
           ),
           Text(
             average == null
-                ? '満タンの給油を 2 回記録すると、燃費を表示します'
+                ? '満タンの給油を 2 回記録するか、満タンからの距離で 1 回記録すると、燃費を表示します'
                 : '平均 ${formatKmPerLiter(average)}・直近 ${formatKmPerLiter(latest!)}',
             style: average == null
                 ? theme.bodyMedium?.copyWith(color: Colors.grey)

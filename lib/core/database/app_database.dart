@@ -87,6 +87,13 @@ class FuelRecords extends Table {
       text().references(Bikes, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get date => dateTime()();
   IntColumn get mileage => integer()();
+
+  /// 前回の満タンから走った距離（km）。満タンからの距離で入力した満タンの記録だけが持つ
+  IntColumn get tripDistance => integer().nullable()();
+
+  /// mileage が、満タンからの距離で入力したときに本アプリが入れた推定値か
+  BoolColumn get isMileageEstimated =>
+      boolean().withDefault(const Constant(false))();
   RealColumn get liters => real()();
   IntColumn get cost => integer().nullable()();
   BoolColumn get isFullTank => boolean().withDefault(const Constant(true))();
@@ -210,9 +217,10 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
   /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加 /
-  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加
+  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加 /
+  /// 8: 給油記録に満タンからの距離と、走行距離が推定値かどうかを追加
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -246,6 +254,11 @@ class AppDatabase extends _$AppDatabase {
           // 4 以前から上げるときは、上の createTable が今の定義（メモの列を含む）で表を作る
           if (from >= 5 && from < 7) {
             await m.addColumn(rideStops, rideStops.memo);
+          }
+          // 2 以前から上げるときは、上の createTable が今の定義（下の 2 列を含む）で表を作る
+          if (from >= 3 && from < 8) {
+            await m.addColumn(fuelRecords, fuelRecords.tripDistance);
+            await m.addColumn(fuelRecords, fuelRecords.isMileageEstimated);
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする

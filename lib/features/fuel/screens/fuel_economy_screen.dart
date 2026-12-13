@@ -91,7 +91,7 @@ class _FuelEconomyScreenState extends ConsumerState<FuelEconomyScreen> {
       children: [
         _SummaryCard(records: records, intervals: intervals),
         if (intervals.isEmpty)
-          _message(context, '満タンの給油を 2 回記録すると、燃費を表示します')
+          _message(context, '満タンの給油を 2 回記録するか、満タンからの距離で 1 回記録すると、燃費を表示します')
         else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

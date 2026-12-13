@@ -71,6 +71,8 @@ class FuelRepository {
       ..orderBy([
         (t) => OrderingTerm.desc(t.mileage),
         (t) => OrderingTerm.desc(t.date),
+        // 推定の走行距離は同じ日の記録どうしで同じ値になることがあるため、入力した順で並びを決める
+        (t) => OrderingTerm.desc(t.createdAt),
       ]);
   }
 
@@ -79,6 +81,8 @@ class FuelRepository {
   /// 給油時の走行距離がバイクの現在の走行距離より大きい場合は、バイクの走行距離も
   /// その値に更新する。給油のたびに走行距離が記録されるので、距離で決まる
   /// メンテナンスの時期をバイク側の走行距離を手で直さずに判定できるようにするため。
+  /// 走行距離が推定値（[FuelRecord.isMileageEstimated]）の記録でも同じく更新する。
+  /// 満タンからの距離だけを入力する利用者でも、メンテナンスの時期の判定が進むようにするため。
   Future<FuelRecord> saveRecord(FuelRecord record) async {
     final now = DateTime.now();
     final isNew = record.id.isEmpty;
@@ -87,6 +91,8 @@ class FuelRepository {
       bikeId: record.bikeId,
       date: DateTime(record.date.year, record.date.month, record.date.day),
       mileage: record.mileage,
+      tripDistance: record.tripDistance,
+      isMileageEstimated: record.isMileageEstimated,
       liters: record.liters,
       cost: record.cost,
       isFullTank: record.isFullTank,
@@ -100,6 +106,8 @@ class FuelRepository {
         bikeId: Value(saved.bikeId),
         date: Value(saved.date),
         mileage: Value(saved.mileage),
+        tripDistance: Value(saved.tripDistance),
+        isMileageEstimated: Value(saved.isMileageEstimated),
         liters: Value(saved.liters),
         cost: Value(saved.cost),
         isFullTank: Value(saved.isFullTank),
@@ -136,6 +144,8 @@ class FuelRepository {
       bikeId: row.bikeId,
       date: row.date,
       mileage: row.mileage,
+      tripDistance: row.tripDistance,
+      isMileageEstimated: row.isMileageEstimated,
       liters: row.liters,
       cost: row.cost,
       isFullTank: row.isFullTank,

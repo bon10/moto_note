@@ -23,9 +23,15 @@ class FuelRecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final number = NumberFormat('#,###');
     final details = <String>[
       DateFormat('yyyy/MM/dd').format(record.date),
-      '${NumberFormat('#,###').format(record.mileage)}km',
+      // 走行距離が推定値の記録では、利用者が入力した満タンからの距離を出す。
+      // 推定値を入力した値のように見せないため
+      if (!record.isMileageEstimated)
+        '${number.format(record.mileage)}km'
+      else if (record.tripDistance != null)
+        '満タンから ${number.format(record.tripDistance)}km',
       if (record.cost != null) formatYen(record.cost!),
       if (bikeName != null) bikeName!,
     ];

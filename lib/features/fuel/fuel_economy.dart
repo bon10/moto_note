@@ -3,8 +3,9 @@ import '../../models/maintenance_record.dart';
 
 /// 満タンから次の満タンまでの 1 区間の燃費
 class FuelEconomyInterval {
-  /// 区間の始まり（満タンにした給油）
-  final FuelRecord start;
+  /// 区間の始まり（満タンにした給油）。満タンからの距離で入力した記録で終わる区間では、
+  /// 始まりの給油が記録されていなくても区間になるため、無いことがある
+  final FuelRecord? start;
 
   /// 区間の終わり（次に満タンにした給油）
   final FuelRecord end;
@@ -12,10 +13,19 @@ class FuelEconomyInterval {
   /// 区間内で入れた量の合計（L）。始まりの給油は含めず、終わりの給油までを含める
   final double liters;
 
-  FuelEconomyInterval(
-      {required this.start, required this.end, required this.liters});
+  /// 区間で走った距離（km）。終わりの記録に満タンからの距離があればその値、
+  /// 無ければ始まりと終わりの走行距離の差
+  final int distanceKm;
 
-  int get distanceKm => end.mileage - start.mileage;
+  FuelEconomyInterval({
+    required this.start,
+    required this.end,
+    required this.liters,
+    required this.distanceKm,
+  });
+
+  /// 区間の始まりの走行距離。始まりの給油が無い区間でも、終わりから距離を引いて求まる
+  int get startMileage => end.mileage - distanceKm;
 
   double get kmPerLiter => distanceKm / liters;
 }
@@ -25,32 +35,104 @@ class FuelEconomyInterval {
 /// 区間は満タンから次の満タンまで。始まりの満タン給油で入れた量は、それより前に
 /// 走った分の補充なので区間に含めず、間の満タンでない給油と終わりの満タン給油の量を足す。
 /// 最初の満タンより前の給油は、タンクの残量が分からず燃費を出せないので使わない。
-/// 走行距離が増えていない区間（入力ミスと考えられる）は除く。
+///
+/// 区間の距離は、終わりの記録の入力のしかたで決まる。
+/// - 満タンからの距離で入力した記録：その距離。始まりの満タンの記録が無くても区間になる
+/// - 走行距離で入力した記録：始まりの記録との走行距離の差。ただし始まりの記録の走行距離が
+///   推定値のときは、推定値のずれがそのまま燃費のずれになるため区間にしない
+///
+/// 距離が 0 以下の区間（入力ミスと考えられる）は除く。
 List<FuelEconomyInterval> computeFuelIntervals(List<FuelRecord> records) {
-  final sorted = [...records]..sort((a, b) {
-      final byMileage = a.mileage.compareTo(b.mileage);
-      return byMileage != 0 ? byMileage : a.date.compareTo(b.date);
-    });
+  final sorted = [...records]..sort(compareFuelRecords);
 
   final intervals = <FuelEconomyInterval>[];
   FuelRecord? start;
   var liters = 0.0;
   for (final record in sorted) {
-    if (start == null) {
-      if (record.isFullTank) start = record;
+    if (!record.isFullTank) {
+      if (start != null) liters += record.liters;
       continue;
     }
     liters += record.liters;
-    if (!record.isFullTank) continue;
 
-    if (record.mileage > start.mileage && liters > 0) {
-      intervals
-          .add(FuelEconomyInterval(start: start, end: record, liters: liters));
+    final int? distance;
+    if (record.tripDistance != null) {
+      distance = record.tripDistance;
+    } else if (start != null &&
+        !start.isMileageEstimated &&
+        !record.isMileageEstimated) {
+      distance = record.mileage - start.mileage;
+    } else {
+      distance = null;
+    }
+    if (distance != null && distance > 0 && liters > 0) {
+      intervals.add(FuelEconomyInterval(
+        start: start,
+        end: record,
+        liters: liters,
+        distanceKm: distance,
+      ));
     }
     start = record;
     liters = 0;
   }
   return intervals;
+}
+
+/// 給油記録を走った順（古い順）に並べる比較。
+///
+/// 日付は時刻を持たず同じ日に 2 回給油することがあるため、まず走行距離で比べる。
+/// 推定の走行距離は同じ日の記録どうしで同じ値になることがあるため、最後に入力した順で比べる
+int compareFuelRecords(FuelRecord a, FuelRecord b) {
+  final byMileage = a.mileage.compareTo(b.mileage);
+  if (byMileage != 0) return byMileage;
+  final byDate = a.date.compareTo(b.date);
+  return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
+}
+
+/// 満タンからの距離で入力する給油記録に入れる、走行距離の推定値を求める。
+///
+/// 利用者はオドメーターの値を控えていないが、給油記録は走行距離の順に並べ、保存時に
+/// バイクの走行距離を引き上げる（メンテナンスの時期の判定に使う）ため、推定値を入れる。
+///
+/// - [tripDistance] がある（満タンの給油）：[date] 以前の最後の満タンの記録の走行距離に
+///   [tripDistance] を足す。満タンの記録が無ければ [bikeMileage]
+/// - [tripDistance] が無い（満タンでない給油）：[date] 以前の記録の走行距離の最大値。
+///   記録が無ければ [bikeMileage]
+///
+/// [date] より後の記録が無い（最新の記録になる）ときは、[bikeMileage] より小さくしない。
+/// 給油を記録し忘れた回があっても、移動ログやメンテナンス記録で進んだバイクの走行距離より
+/// 手前に戻らないようにするため。
+/// [date] より後の記録があるときは、後の記録の走行距離の最小値より大きくしない。
+/// 過去の日付で入力した記録が、後の記録より後ろに並ばないようにするため。
+///
+/// [others] は同じバイクの他の給油記録（編集中の記録自身は含めない）。
+int estimateFuelMileage({
+  required List<FuelRecord> others,
+  required int bikeMileage,
+  required DateTime date,
+  int? tripDistance,
+}) {
+  final day = DateTime(date.year, date.month, date.day);
+  final earlier = others.where((r) => !r.date.isAfter(day)).toList();
+  final later = others.where((r) => r.date.isAfter(day)).toList();
+  int maxMileage(Iterable<FuelRecord> rs) =>
+      rs.map((r) => r.mileage).reduce((a, b) => a > b ? a : b);
+
+  int estimate;
+  if (tripDistance != null) {
+    final fullTanks = earlier.where((r) => r.isFullTank);
+    estimate =
+        fullTanks.isEmpty ? bikeMileage : maxMileage(fullTanks) + tripDistance;
+  } else {
+    estimate = earlier.isEmpty ? bikeMileage : maxMileage(earlier);
+  }
+
+  if (later.isEmpty) {
+    return estimate > bikeMileage ? estimate : bikeMileage;
+  }
+  final laterMin = later.map((r) => r.mileage).reduce((a, b) => a < b ? a : b);
+  return estimate < laterMin ? estimate : laterMin;
 }
 
 /// 複数区間をまとめた燃費（km/L）。区間ごとの燃費の単純平均ではなく、
@@ -120,12 +202,13 @@ FuelEconomyComparison compareFuelEconomy(
   bool isBefore(FuelEconomyInterval i) =>
       mileage != null ? i.end.mileage <= mileage : !i.end.date.isAfter(date);
   // 日付で分けるとき、記録と同じ日に始まって同じ日に終わる区間は前後を決められない。
-  // 前に入れた区間は後に入れない
+  // 前に入れた区間は後に入れない。
+  // 始まりの給油が無い区間は、始まった日が分からないので、日付で分けるときは後に入れない
   bool isAfter(FuelEconomyInterval i) =>
       !isBefore(i) &&
       (mileage != null
-          ? i.start.mileage >= mileage
-          : !i.start.date.isBefore(date));
+          ? i.startMileage >= mileage
+          : (i.start != null && !i.start!.date.isBefore(date)));
 
   // intervals は古い順なので、前は後ろから、後は前から取ると記録に近い順になる
   final before =

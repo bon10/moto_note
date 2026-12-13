@@ -7,7 +7,9 @@ import '../../../models/fuel_record.dart';
 import '../../bikes/providers/bike_provider.dart';
 import '../../maintenance/reminder_scheduler.dart';
 import '../../maintenance/widgets/mileage_overdue_banner.dart';
+import '../fuel_economy.dart';
 import '../fuel_format.dart';
+import '../providers/fuel_input_mode_provider.dart';
 import '../providers/fuel_provider.dart';
 
 /// 給油記録の作成・編集画面。
@@ -25,13 +27,20 @@ class FuelFormScreen extends ConsumerStatefulWidget {
 class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _mileageController = TextEditingController();
+  final _tripController = TextEditingController();
   final _litersController = TextEditingController();
   final _costController = TextEditingController();
 
   String? _bikeId;
   DateTime _date = DateTime.now();
   bool _isFullTank = true;
+  FuelInputMode _mode = FuelInputMode.mileage;
   FuelRecord? _original;
+
+  /// 走行距離の推定に使う、同じバイクの他の給油記録とバイクの走行距離。
+  /// 読み込みが終わるまでは null で、推定値を画面に出さない
+  List<FuelRecord>? _otherRecords;
+  int? _bikeMileage;
   bool _loading = false;
   bool _saving = false;
 
@@ -43,14 +52,26 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     _bikeId = widget.bikeId;
     if (_isEditing) {
       _loadRecord();
-    } else if (_bikeId != null) {
-      _prefillMileage(_bikeId!);
+    } else {
+      _loadInputMode();
+      if (_bikeId != null) _loadBike(_bikeId!);
     }
+    // 入力した距離に合わせて、走行距離の推定値の表示を更新する
+    _tripController.addListener(_onTripChanged);
+  }
+
+  void _onTripChanged() => setState(() {});
+
+  /// 新規作成時は、前回の保存で使った入力のしかたを最初に選んでおく
+  Future<void> _loadInputMode() async {
+    final mode = await ref.read(fuelInputModeProvider.future);
+    if (mounted) setState(() => _mode = mode);
   }
 
   @override
   void dispose() {
     _mileageController.dispose();
+    _tripController.dispose();
     _litersController.dispose();
     _costController.dispose();
     super.dispose();
@@ -60,6 +81,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     setState(() => _loading = true);
     final record = await ref.read(fuelRecordProvider(widget.recordId!).future);
     if (!mounted) return;
+    if (record != null) _loadEstimateSources(record.bikeId);
     setState(() {
       _loading = false;
       if (record == null) return;
@@ -67,17 +89,67 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       _bikeId = record.bikeId;
       _date = record.date;
       _isFullTank = record.isFullTank;
+      // 記録を入力したときの入力のしかたで開く
+      _mode = record.isMileageEstimated
+          ? FuelInputMode.tripDistance
+          : FuelInputMode.mileage;
       _mileageController.text = record.mileage.toString();
+      _tripController.text = record.tripDistance?.toString() ?? '';
       _litersController.text = formatLiters(record.liters);
       _costController.text = record.cost?.toString() ?? '';
     });
   }
 
   /// 新規作成時は、走行距離の初期値としてバイクの現在の走行距離を入れておく
-  Future<void> _prefillMileage(String bikeId) async {
+  Future<void> _loadBike(String bikeId) async {
+    _loadEstimateSources(bikeId);
     final bike = await ref.read(bikeRepositoryProvider).getBike(bikeId);
     if (!mounted || bike == null) return;
     setState(() => _mileageController.text = bike.currentMileage.toString());
+  }
+
+  Future<void> _loadEstimateSources(String bikeId) async {
+    setState(() {
+      _otherRecords = null;
+      _bikeMileage = null;
+    });
+    final bike = await ref.read(bikeRepositoryProvider).getBike(bikeId);
+    final records = await ref.read(fuelRepositoryProvider).getRecords(bikeId);
+    if (!mounted || bike == null || _bikeId != bikeId) return;
+    setState(() {
+      _bikeMileage = bike.currentMileage;
+      _otherRecords = records.where((r) => r.id != widget.recordId).toList();
+    });
+  }
+
+  /// 満タンからの距離で入力するときに記録へ入れる走行距離の推定値。
+  /// 推定に使う記録の読み込み中と、満タンなのに距離が未入力のあいだは null。
+  ///
+  /// 推定値を持つ記録の編集では、推定し直さずに元の値を保つ。距離を直したときだけ、
+  /// 直した差の分を動かす。編集のたびに今のバイクの走行距離で推定し直すと、
+  /// 過去の記録の並び順が変わってしまうため
+  int? _estimatedMileage() {
+    final trip = _isFullTank ? int.tryParse(_tripController.text) : null;
+    if (_isFullTank && trip == null) return null;
+
+    final original = _original;
+    if (original != null && original.isMileageEstimated) {
+      final originalTrip = original.tripDistance;
+      if (trip == null) return original.mileage;
+      if (originalTrip != null) {
+        return original.mileage + (trip - originalTrip);
+      }
+      // 満タンでない記録を満タンに直したときは、元の値が距離を含まないので推定し直す
+    }
+    final others = _otherRecords;
+    final bikeMileage = _bikeMileage;
+    if (others == null || bikeMileage == null) return null;
+    return estimateFuelMileage(
+      others: others,
+      bikeMileage: bikeMileage,
+      date: _date,
+      tripDistance: trip,
+    );
   }
 
   @override
@@ -114,7 +186,8 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
               child: ListView(
                 // iOS の数字キーボードと複数行の入力欄には閉じるキーが無いため、スクロールで閉じる。
                 // 入力欄の外をタップして閉じる方式にしないのは、ボタンなどの押し間違いを避けるため
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 children: [
                   DropdownButtonFormField<String>(
@@ -129,7 +202,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                         ? null
                         : (value) {
                             setState(() => _bikeId = value);
-                            if (value != null) _prefillMileage(value);
+                            if (value != null) _loadBike(value);
                           },
                     validator: (v) => v == null ? 'バイクを選んでください' : null,
                   ),
@@ -141,19 +214,72 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                     subtitle: Text(DateFormat('yyyy年MM月dd日').format(_date)),
                     onTap: _pickDate,
                   ),
-                  TextFormField(
-                    controller: _mileageController,
-                    decoration: const InputDecoration(
-                      labelText: '走行距離 *',
-                      suffixText: 'km',
-                      helperText: 'オドメーターの値。前回の給油との差を燃費の計算に使います',
-                      helperMaxLines: 2,
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<FuelInputMode>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: FuelInputMode.mileage,
+                          label: Text('走行距離'),
+                        ),
+                        ButtonSegment(
+                          value: FuelInputMode.tripDistance,
+                          label: Text('満タンからの距離'),
+                        ),
+                      ],
+                      selected: {_mode},
+                      onSelectionChanged: (selected) =>
+                          setState(() => _mode = selected.single),
                     ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    validator: (v) =>
-                        int.tryParse(v ?? '') == null ? '走行距離を入力してください' : null,
                   ),
+                  const SizedBox(height: 8),
+                  if (_mode == FuelInputMode.mileage)
+                    TextFormField(
+                      key: const ValueKey('mileage'),
+                      controller: _mileageController,
+                      decoration: const InputDecoration(
+                        labelText: '走行距離 *',
+                        suffixText: 'km',
+                        helperText: 'オドメーターの値。前回の給油との差を燃費の計算に使います',
+                        helperMaxLines: 2,
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: (v) => int.tryParse(v ?? '') == null
+                          ? '走行距離を入力してください'
+                          : null,
+                    )
+                  else if (_isFullTank)
+                    TextFormField(
+                      key: const ValueKey('tripDistance'),
+                      controller: _tripController,
+                      decoration: InputDecoration(
+                        labelText: '満タンからの距離 *',
+                        suffixText: 'km',
+                        helperText: 'トリップメーターの値。前回の満タンで 0 に戻してから走った距離を、'
+                            'そのまま燃費の計算に使います$_estimateNote',
+                        helperMaxLines: 4,
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: (v) {
+                        final trip = int.tryParse(v ?? '');
+                        return (trip == null || trip <= 0)
+                            ? '満タンからの距離を入力してください'
+                            : null;
+                      },
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        '満タンにしなかった給油では、距離は入力しません。'
+                        'トリップメーターは 0 に戻さず、次に満タンにしたときの値を入力してください$_estimateNote',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _litersController,
@@ -199,6 +325,13 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     );
   }
 
+  /// 自動で入れる走行距離の説明。推定値がまだ求まらないあいだは空
+  String get _estimateNote {
+    final estimate = _estimatedMileage();
+    if (estimate == null) return '';
+    return '。走行距離は約 ${NumberFormat('#,###').format(estimate)}km として記録します';
+  }
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -212,6 +345,11 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final bikeId = _bikeId!;
+    final isTripMode = _mode == FuelInputMode.tripDistance;
+    final mileage =
+        isTripMode ? _estimatedMileage() : int.parse(_mileageController.text);
+    // 推定に使う記録の読み込みが終わる前に保存を押したとき。読み込みはすぐ終わるので、待たずに何もしない
+    if (mileage == null) return;
 
     setState(() => _saving = true);
     try {
@@ -220,13 +358,20 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
             id: _original?.id ?? '',
             bikeId: bikeId,
             date: _date,
-            mileage: int.parse(_mileageController.text),
+            mileage: mileage,
+            tripDistance: isTripMode && _isFullTank
+                ? int.parse(_tripController.text)
+                : null,
+            isMileageEstimated: isTripMode,
             liters: double.parse(_litersController.text),
             cost: int.tryParse(_costController.text),
             isFullTank: _isFullTank,
             createdAt: _original?.createdAt ?? now,
             updatedAt: now,
           ));
+      if (!_isEditing) {
+        await ref.read(fuelInputModeProvider.notifier).set(_mode);
+      }
       // 給油でバイクの走行距離が増えた場合に、距離で決まるメンテナンスの時期を判定し直す
       final newlyOverdue =
           await ref.read(reminderSchedulerProvider).refreshBike(bikeId);

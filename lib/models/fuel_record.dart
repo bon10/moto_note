@@ -4,8 +4,18 @@ class FuelRecord {
   final String bikeId;
   final DateTime date;
 
-  /// 給油時のオドメーターの値（km）。燃費は給油どうしの走行距離の差から求めるため必須
+  /// 給油時のオドメーターの値（km）。給油記録を走った順に並べるため必須。
+  /// [isMileageEstimated] の記録では、利用者が入力した値ではなく本アプリが入れた推定値
   final int mileage;
+
+  /// 前回の満タンから今回の給油までに走った距離（km、トリップメーターの値）。
+  /// 満タンからの距離で入力した満タンの記録だけが持つ。
+  /// この値がある記録の燃費は、走行距離の差ではなくこの値から求める
+  final int? tripDistance;
+
+  /// [mileage] が、満タンからの距離で入力したときに本アプリが入れた推定値か。
+  /// 推定値は給油を 1 回記録し忘れると実際の値からずれるため、燃費の計算に走行距離の差として使わない
+  final bool isMileageEstimated;
 
   /// 給油量（L）
   final double liters;
@@ -25,6 +35,8 @@ class FuelRecord {
     required this.bikeId,
     required this.date,
     required this.mileage,
+    this.tripDistance,
+    this.isMileageEstimated = false,
     required this.liters,
     this.cost,
     this.isFullTank = true,
