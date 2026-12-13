@@ -16,6 +16,7 @@ import '../ride_actions.dart';
 import '../ride_math.dart';
 import '../ride_recorder.dart';
 import '../widgets/ride_route_map.dart';
+import '../widgets/ride_stop_sheet.dart';
 import '../widgets/ride_state_label.dart';
 
 /// 移動ログの画面。記録中は経過時間・距離と「記録を終える」を、保存後は経路と区間の感想を出す
@@ -154,10 +155,24 @@ class _RecordingView extends StatelessWidget {
     final theme = Theme.of(context);
     final state = rideStateLabel(ride);
     final moving = !ride.isWaitingToDepart && ride.status == RideStatus.moving;
+    // 今の停車。その印は地図では今いる地点の旗の下に隠れるため、メモを書くボタンを別に出す。
+    // 走り出す前は、走り出したと判定したときに停車ごと消すので出さない
+    final currentStop = ride.isWaitingToDepart
+        ? null
+        : stops.where((s) => s.endedAt == null).lastOrNull;
     return Column(
       children: [
         Expanded(
-          child: RideRouteMap(points: points, stops: stops, follow: true),
+          child: RideRouteMap(
+            points: points,
+            stops: stops,
+            follow: true,
+            // 走り出す前の停車は、走り出したと判定したときに消す。書いたメモも一緒に消えるため、
+            // 走り出すまでは印を押せないようにする
+            onStopsTap: ride.isWaitingToDepart
+                ? null
+                : (tapped) => openRideStops(context, tapped),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -170,6 +185,15 @@ class _RecordingView extends StatelessWidget {
                     ? theme.colorScheme.primaryContainer
                     : theme.colorScheme.surfaceContainerHighest,
               ),
+              if (currentStop != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: TextButton.icon(
+                    onPressed: () => openRideStops(context, [currentStop]),
+                    icon: const Icon(Icons.edit_note),
+                    label: const Text('メモ'),
+                  ),
+                ),
               const Spacer(),
               Text(formatRideDistance(ride.distanceMeters),
                   style: theme.textTheme.headlineMedium),
@@ -264,7 +288,11 @@ class _SavedView extends ConsumerWidget {
       children: [
         SizedBox(
           height: 320,
-          child: RideRouteMap(points: points, stops: stops),
+          child: RideRouteMap(
+            points: points,
+            stops: stops,
+            onStopsTap: (tapped) => openRideStops(context, tapped),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -297,18 +325,7 @@ class _SavedView extends ConsumerWidget {
         ),
         _SummaryRow(durations: durations, distanceMeters: ride.distanceMeters),
         if (stops.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Row(
-              children: [
-                Icon(Icons.local_parking,
-                    size: 18, color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Text(
-                    '停車 ${stops.length} 回・計 ${formatRideDuration(durations.stopped)}'),
-              ],
-            ),
-          ),
+          _StopList(stops: stops, stopped: durations.stopped),
         if (hasGap)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -365,6 +382,59 @@ class _SavedView extends ConsumerWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// 保存した移動ログの停車の一覧。行をタップするとメモを書ける。
+///
+/// 停車が [_collapsedCount] 回より多いときは、最初の [_collapsedCount] 回だけを出し、残りはボタンで開く。
+/// 一日のツーリングで停車が増えると、その下の「この日の記録」と「区間の感想」が画面の外へ遠ざかるため
+class _StopList extends StatefulWidget {
+  final List<RideStop> stops;
+
+  /// 停車していた時間の合計
+  final Duration stopped;
+
+  const _StopList({required this.stops, required this.stopped});
+
+  @override
+  State<_StopList> createState() => _StopListState();
+}
+
+class _StopListState extends State<_StopList> {
+  static const _collapsedCount = 5;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final stops = widget.stops;
+    final hidden = stops.length - _collapsedCount;
+    final shown =
+        _expanded || hidden <= 0 ? stops : stops.take(_collapsedCount);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(
+              '停車 ${stops.length} 回・計 ${formatRideDuration(widget.stopped)}',
+              style: Theme.of(context).textTheme.titleSmall),
+        ),
+        for (final stop in shown)
+          RideStopTile(
+            stop: stop,
+            onTap: () => openRideStops(context, [stop]),
+          ),
+        if (hidden > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextButton(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              child: Text(_expanded ? 'たたむ' : '残り $hidden 回を表示'),
+            ),
+          ),
       ],
     );
   }
