@@ -83,7 +83,7 @@ Web（Chrome）では動かない。端末内 DB の Web 用設定をしてい�
 - [doc/07_requirements_revision.md](doc/07_requirements_revision.md)：現在の要件と方針
 - [doc/09_ride_stop_memo.md](doc/09_ride_stop_memo.md)：移動ログの停車のメモの画面・操作の流れ・保存の形
 - [doc/10_ride_map.md](doc/10_ride_map.md)：移動ログの地図の配信元・見た目の書き換え・端末への保存（図入り）
-- [doc/ride_log/unknown_route.md](doc/ride_log/unknown_route.md)：移動ログの地図で、通った道が分からない区間（トンネルなど）を点線で描く条件と描き方
+- [doc/12_ride_unknown_route.md](doc/12_ride_unknown_route.md)：移動ログの地図で、通った道が分からない区間（トンネルなど）を点線で描く条件と描き方
 - `doc/00`〜`06`：初期の Phase 1 設計資料。Supabase 前提の部分は現在の方針と異なる（違いは doc/07 の「既存資料との違い」に記載）
 
 ## ライセンス
