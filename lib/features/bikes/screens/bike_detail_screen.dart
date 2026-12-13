@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -161,7 +162,7 @@ class BikeDetailScreen extends ConsumerWidget {
             context,
             Icons.route,
             '走行距離',
-            '${NumberFormat('#,###').format(bike.currentMileage)}km',
+            '${formatDistanceKm(bike.currentMileage)}km',
           ),
           if (bike.purchaseDate != null)
             _buildInfoRow(

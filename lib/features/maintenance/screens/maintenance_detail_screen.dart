@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,7 +43,8 @@ class MaintenanceDetailScreen extends ConsumerWidget {
           if (record == null) {
             return const Center(child: Text('記録が見つかりません'));
           }
-          final category = categories.where((c) => c.id == record.categoryId).firstOrNull;
+          final category =
+              categories.where((c) => c.id == record.categoryId).firstOrNull;
           final bike = ref.watch(bikeProvider(record.bikeId)).value;
           final number = NumberFormat('#,###');
 
@@ -60,8 +62,13 @@ class MaintenanceDetailScreen extends ConsumerWidget {
               _row(context, Icons.motorcycle, 'バイク', bike?.name ?? '—'),
               _row(context, Icons.calendar_today, '日付',
                   DateFormat('yyyy年MM月dd日').format(record.date)),
-              _row(context, Icons.route, '走行距離',
-                  record.mileage != null ? '${number.format(record.mileage)}km' : '未入力'),
+              _row(
+                  context,
+                  Icons.route,
+                  '走行距離',
+                  record.mileage != null
+                      ? '${formatDistanceKm(record.mileage!)}km'
+                      : '未入力'),
               _row(
                 context,
                 record.workType == WorkType.self ? Icons.handyman : Icons.store,

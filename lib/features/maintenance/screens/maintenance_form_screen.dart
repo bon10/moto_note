@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +20,8 @@ class MaintenanceFormScreen extends ConsumerStatefulWidget {
   const MaintenanceFormScreen({super.key, this.recordId, this.bikeId});
 
   @override
-  ConsumerState<MaintenanceFormScreen> createState() => _MaintenanceFormScreenState();
+  ConsumerState<MaintenanceFormScreen> createState() =>
+      _MaintenanceFormScreenState();
 }
 
 class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
@@ -63,7 +65,8 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
 
   Future<void> _loadRecord() async {
     setState(() => _loading = true);
-    final record = await ref.read(maintenanceRecordProvider(widget.recordId!).future);
+    final record =
+        await ref.read(maintenanceRecordProvider(widget.recordId!).future);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -73,7 +76,9 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
       _categoryId = record.categoryId;
       _date = record.date;
       _workType = record.workType;
-      _mileageController.text = record.mileage?.toString() ?? '';
+      final mileage = record.mileage;
+      _mileageController.text =
+          mileage == null ? '' : formatDistanceKmInput(mileage);
       _shopNameController.text = record.shopName ?? '';
       _costController.text = record.cost?.toString() ?? '';
       _partNameController.text = record.partName ?? '';
@@ -85,7 +90,8 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
   Future<void> _prefillMileage(String bikeId) async {
     final bike = await ref.read(bikeRepositoryProvider).getBike(bikeId);
     if (!mounted || bike == null) return;
-    setState(() => _mileageController.text = bike.currentMileage.toString());
+    setState(() =>
+        _mileageController.text = formatDistanceKmInput(bike.currentMileage));
   }
 
   @override
@@ -118,7 +124,8 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
               child: ListView(
                 // iOS の数字キーボードと複数行の入力欄には閉じるキーが無いため、スクロールで閉じる。
                 // 入力欄の外をタップして閉じる方式にしないのは、ボタンなどの押し間違いを避けるため
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 children: [
                   DropdownButtonFormField<String>(
@@ -156,8 +163,9 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
                         labelText: 'パーツ名 *',
                         hintText: '例：マフラー、ハンドル',
                       ),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'パーツ名を入力してください' : null,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'パーツ名を入力してください'
+                          : null,
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -175,8 +183,8 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
                       suffixText: 'km',
                       helperText: '次回の時期（距離）の計算に使います',
                     ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    keyboardType: distanceKmKeyboardType,
+                    inputFormatters: [distanceKmInputFormatter],
                   ),
                   const SizedBox(height: 24),
                   SegmentedButton<WorkType>(
@@ -193,7 +201,8 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
                       ),
                     ],
                     selected: {_workType},
-                    onSelectionChanged: (s) => setState(() => _workType = s.first),
+                    onSelectionChanged: (s) =>
+                        setState(() => _workType = s.first),
                   ),
                   if (_workType == WorkType.shop) ...[
                     const SizedBox(height: 16),
@@ -228,7 +237,8 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
     );
   }
 
-  MaintenanceCategory? _findCategory(List<MaintenanceCategory> categories, String? id) {
+  MaintenanceCategory? _findCategory(
+      List<MaintenanceCategory> categories, String? id) {
     for (final c in categories) {
       if (c.id == id) return c;
     }
@@ -259,7 +269,7 @@ class _MaintenanceFormScreenState extends ConsumerState<MaintenanceFormScreen> {
         bikeId: bikeId,
         categoryId: _categoryId!,
         date: _date,
-        mileage: int.tryParse(_mileageController.text),
+        mileage: double.tryParse(_mileageController.text),
         workType: _workType,
         shopName: _emptyToNull(_shopNameController.text),
         cost: int.tryParse(_costController.text),

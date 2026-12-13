@@ -19,7 +19,7 @@ void main() {
 
   late AppDatabase db;
 
-  Future<Bike> createBike(String name, int mileage) {
+  Future<Bike> createBike(String name, double mileage) {
     return BikeRepository(db).createBike(Bike(
       id: '',
       name: name,
@@ -30,7 +30,7 @@ void main() {
     ));
   }
 
-  Future<void> record(Bike bike, String categoryId, DateTime date, int mileage) {
+  Future<void> record(Bike bike, String categoryId, DateTime date, double mileage) {
     return MaintenanceRepository(db).saveRecord(MaintenanceRecord(
       id: '',
       bikeId: bike.id,

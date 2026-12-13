@@ -11,7 +11,7 @@ class Bike {
   final String? licensePlate;
   final String? vin;
   final String? color;
-  final int currentMileage;
+  final double currentMileage;
 
   /// 端末内に保存した画像のファイル名（ImageStore で実ファイルに解決する）
   final String? imageFileName;
@@ -49,7 +49,7 @@ class Bike {
     String? licensePlate,
     String? vin,
     String? color,
-    int? currentMileage,
+    double? currentMileage,
     String? imageFileName,
     DateTime? createdAt,
     DateTime? updatedAt,

@@ -1,3 +1,4 @@
+import '../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,7 +77,7 @@ Future<RideFinishOutcome> finishRide(
     if (context.mounted) {
       showSavedSnackBar(
         context,
-        '移動ログを保存しました（${result.ride.addedKm ?? 0} km を走行距離に足しました）',
+        '移動ログを保存しました（${formatDistanceKm(result.ride.addedKm ?? 0)} km を走行距離に足しました）',
         result.newlyOverdue,
       );
     }
@@ -142,7 +143,7 @@ Future<bool?> confirmDeleteRide(BuildContext context, RideLog ride) {
     builder: (context) => AlertDialog(
       title: const Text('移動ログを削除'),
       content: Text(addedKm > 0
-          ? 'この移動ログを削除しますか？\nバイクの走行距離から $addedKm km 引きます'
+          ? 'この移動ログを削除しますか？\nバイクの走行距離から ${formatDistanceKm(addedKm)} km 引きます'
           : 'この移動ログを削除しますか？'),
       actions: [
         TextButton(

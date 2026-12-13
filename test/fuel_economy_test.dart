@@ -7,14 +7,14 @@ FuelRecord fuel(int mileage, double liters,
     {bool full = true,
     DateTime? date,
     int? cost,
-    int? trip,
+    double? trip,
     bool estimated = false}) {
   final d = date ?? DateTime(2026, 1, 1).add(Duration(days: mileage ~/ 100));
   return FuelRecord(
     id: 'f$mileage',
     bikeId: 'b',
     date: d,
-    mileage: mileage,
+    mileage: mileage.toDouble(),
     tripDistance: trip,
     isMileageEstimated: estimated,
     liters: liters,
@@ -25,7 +25,7 @@ FuelRecord fuel(int mileage, double liters,
   );
 }
 
-MaintenanceRecord maintenance(DateTime date, {int? mileage}) {
+MaintenanceRecord maintenance(DateTime date, {double? mileage}) {
   return MaintenanceRecord(
     id: 'm',
     bikeId: 'b',
@@ -120,6 +120,30 @@ void main() {
       expect(intervals.last.kmPerLiter, 30);
     });
 
+    test('100 m の位まで入力した距離は、丸めずに燃費に使う', () {
+      final intervals =
+          computeFuelIntervals([fuel(1210, 7, trip: 210.7, estimated: true)]);
+      expect(intervals.single.distanceKm, 210.7);
+      expect(intervals.single.kmPerLiter, closeTo(30.1, 1e-9));
+    });
+
+    test('走行距離を 100 m の位まで入力した記録は、差を 100 m の位まで求める', () {
+      final d = DateTime(2026, 1, 1);
+      FuelRecord at(double mileage, int dayOffset) => FuelRecord(
+            id: 'f$mileage',
+            bikeId: 'b',
+            date: d.add(Duration(days: dayOffset)),
+            mileage: mileage,
+            liters: 10,
+            createdAt: d,
+            updatedAt: d,
+          );
+      // 小数のまま引くと 300.29999999999995 になる
+      final intervals = computeFuelIntervals([at(1000.2, 0), at(1300.5, 1)]);
+      expect(intervals.single.distanceKm, 300.3);
+      expect(intervals.single.startMileage, 1000.2);
+    });
+
     test('走行距離で入力した記録の次なら、入力した距離で求める', () {
       final intervals = computeFuelIntervals([
         fuel(1000, 12),
@@ -162,6 +186,15 @@ void main() {
           tripDistance: 210,
         ),
         1210,
+      );
+    });
+
+    test('100 m の位まである距離は、丸めずに足す', () {
+      final others = [fuel(1000, 10, date: DateTime(2026, 2, 1))];
+      expect(
+        estimateFuelMileage(
+            others: others, bikeMileage: 1000, date: day, tripDistance: 210.4),
+        1210.4,
       );
     });
 

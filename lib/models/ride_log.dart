@@ -31,10 +31,10 @@ class RideLog {
   final double distanceMeters;
 
   /// 保存したときにバイクの走行距離へ足した距離（km）。移動ログを消したときに引くために持つ
-  final int? addedKm;
+  final double? addedKm;
 
   /// 保存した時点のバイクの走行距離（km）。ふりかえりの「走った距離」に使う
-  final int? mileageAtEnd;
+  final double? mileageAtEnd;
 
   final DateTime createdAt;
   final DateTime updatedAt;

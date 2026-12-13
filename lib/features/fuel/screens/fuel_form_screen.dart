@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +41,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
   /// 走行距離の推定に使う、同じバイクの他の給油記録とバイクの走行距離。
   /// 読み込みが終わるまでは null で、推定値を画面に出さない
   List<FuelRecord>? _otherRecords;
-  int? _bikeMileage;
+  double? _bikeMileage;
   bool _loading = false;
   bool _saving = false;
 
@@ -93,8 +94,9 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       _mode = record.isMileageEstimated
           ? FuelInputMode.tripDistance
           : FuelInputMode.mileage;
-      _mileageController.text = record.mileage.toString();
-      _tripController.text = record.tripDistance?.toString() ?? '';
+      _mileageController.text = formatDistanceKmInput(record.mileage);
+      final trip = record.tripDistance;
+      _tripController.text = trip == null ? '' : formatDistanceKmInput(trip);
       _litersController.text = formatLiters(record.liters);
       _costController.text = record.cost?.toString() ?? '';
     });
@@ -105,7 +107,8 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     _loadEstimateSources(bikeId);
     final bike = await ref.read(bikeRepositoryProvider).getBike(bikeId);
     if (!mounted || bike == null) return;
-    setState(() => _mileageController.text = bike.currentMileage.toString());
+    setState(() =>
+        _mileageController.text = formatDistanceKmInput(bike.currentMileage));
   }
 
   Future<void> _loadEstimateSources(String bikeId) async {
@@ -128,8 +131,8 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
   /// 推定値を持つ記録の編集では、推定し直さずに元の値を保つ。距離を直したときだけ、
   /// 直した差の分を動かす。編集のたびに今のバイクの走行距離で推定し直すと、
   /// 過去の記録の並び順が変わってしまうため
-  int? _estimatedMileage() {
-    final trip = _isFullTank ? int.tryParse(_tripController.text) : null;
+  double? _estimatedMileage() {
+    final trip = _isFullTank ? double.tryParse(_tripController.text) : null;
     if (_isFullTank && trip == null) return null;
 
     final original = _original;
@@ -137,7 +140,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       final originalTrip = original.tripDistance;
       if (trip == null) return original.mileage;
       if (originalTrip != null) {
-        return original.mileage + (trip - originalTrip);
+        return roundToTenthKm(original.mileage + (trip - originalTrip));
       }
       // 満タンでない記録を満タンに直したときは、元の値が距離を含まないので推定し直す
     }
@@ -245,9 +248,10 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                         helperText: 'オドメーターの値。前回の給油との差を燃費の計算に使います',
                         helperMaxLines: 2,
                       ),
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      validator: (v) => int.tryParse(v ?? '') == null
+                      // オドメーターが 100 m の位まで表示する車両があるため、小数第 1 位まで受け付ける
+                      keyboardType: distanceKmKeyboardType,
+                      inputFormatters: [distanceKmInputFormatter],
+                      validator: (v) => double.tryParse(v ?? '') == null
                           ? '走行距離を入力してください'
                           : null,
                     )
@@ -262,10 +266,11 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                             'そのまま燃費の計算に使います$_estimateNote',
                         helperMaxLines: 4,
                       ),
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      // トリップメーターは 100 m の位まで表示するため、小数第 1 位まで受け付ける
+                      keyboardType: distanceKmKeyboardType,
+                      inputFormatters: [distanceKmInputFormatter],
                       validator: (v) {
-                        final trip = int.tryParse(v ?? '');
+                        final trip = double.tryParse(v ?? '');
                         return (trip == null || trip <= 0)
                             ? '満タンからの距離を入力してください'
                             : null;
@@ -329,7 +334,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
   String get _estimateNote {
     final estimate = _estimatedMileage();
     if (estimate == null) return '';
-    return '。走行距離は約 ${NumberFormat('#,###').format(estimate)}km として記録します';
+    return '。走行距離は約 ${formatDistanceKm(estimate)}km として記録します';
   }
 
   Future<void> _pickDate() async {
@@ -346,8 +351,9 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     final bikeId = _bikeId!;
     final isTripMode = _mode == FuelInputMode.tripDistance;
-    final mileage =
-        isTripMode ? _estimatedMileage() : int.parse(_mileageController.text);
+    final mileage = isTripMode
+        ? _estimatedMileage()
+        : double.parse(_mileageController.text);
     // 推定に使う記録の読み込みが終わる前に保存を押したとき。読み込みはすぐ終わるので、待たずに何もしない
     if (mileage == null) return;
 
@@ -360,7 +366,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
             date: _date,
             mileage: mileage,
             tripDistance: isTripMode && _isFullTank
-                ? int.parse(_tripController.text)
+                ? double.parse(_tripController.text)
                 : null,
             isMileageEstimated: isTripMode,
             liters: double.parse(_litersController.text),

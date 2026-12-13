@@ -19,7 +19,9 @@ class Bikes extends Table {
   TextColumn get licensePlate => text().nullable()();
   TextColumn get vin => text().nullable()();
   TextColumn get color => text().nullable()();
-  IntColumn get currentMileage => integer().withDefault(const Constant(0))();
+
+  /// 現在の走行距離（km）。オドメーターが 100 m の位まで表示する車両があるため、小数で持つ
+  RealColumn get currentMileage => real().withDefault(const Constant(0))();
 
   /// 画像のファイル名。フルパスを保存しないのは、iOS ではアプリ更新時に
   /// アプリのデータ領域のパスが変わるため（実体は ImageStore が解決する）
@@ -54,7 +56,7 @@ class MaintenanceRecords extends Table {
       text().references(Bikes, #id, onDelete: KeyAction.cascade)();
   TextColumn get categoryId => text().references(MaintenanceCategories, #id)();
   DateTimeColumn get date => dateTime()();
-  IntColumn get mileage => integer().nullable()();
+  RealColumn get mileage => real().nullable()();
   TextColumn get workType => textEnum<WorkType>()();
   TextColumn get shopName => text().nullable()();
   IntColumn get cost => integer().nullable()();
@@ -86,10 +88,13 @@ class FuelRecords extends Table {
   TextColumn get bikeId =>
       text().references(Bikes, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get date => dateTime()();
-  IntColumn get mileage => integer()();
 
-  /// 前回の満タンから走った距離（km）。満タンからの距離で入力した満タンの記録だけが持つ
-  IntColumn get tripDistance => integer().nullable()();
+  /// 給油時のオドメーターの値（km）。オドメーターが 100 m の位まで表示する車両があるため、小数で持つ
+  RealColumn get mileage => real()();
+
+  /// 前回の満タンから走った距離（km）。満タンからの距離で入力した満タンの記録だけが持つ。
+  /// トリップメーターが 100 m の位まで表示するため、小数で持つ
+  RealColumn get tripDistance => real().nullable()();
 
   /// mileage が、満タンからの距離で入力したときに本アプリが入れた推定値か
   BoolColumn get isMileageEstimated =>
@@ -138,10 +143,10 @@ class RideLogs extends Table {
   RealColumn get distanceMeters => real().withDefault(const Constant(0))();
 
   /// 保存したときにバイクの走行距離へ足した距離（km）。移動ログを消したときに引くために持つ
-  IntColumn get addedKm => integer().nullable()();
+  RealColumn get addedKm => real().nullable()();
 
   /// 保存した時点のバイクの走行距離（km）
-  IntColumn get mileageAtEnd => integer().nullable()();
+  RealColumn get mileageAtEnd => real().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -220,7 +225,7 @@ class AppDatabase extends _$AppDatabase {
   /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加 /
   /// 8: 給油記録に満タンからの距離と、走行距離が推定値かどうかを追加
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -259,6 +264,25 @@ class AppDatabase extends _$AppDatabase {
           if (from >= 3 && from < 8) {
             await m.addColumn(fuelRecords, fuelRecords.tripDistance);
             await m.addColumn(fuelRecords, fuelRecords.isMileageEstimated);
+          }
+          // スキーマ 3〜8 は mileage を、スキーマ 8 は trip_distance も整数の列で持つ。
+          // 100 m の位まで保存できるように、今の定義（小数の列）で表を作り直して行を移す。
+          // 2 以前から上げるときは、上の createTable が小数の列で作る
+          if (from >= 3 && from < 9) {
+            await m.alterTable(TableMigration(fuelRecords));
+          }
+          // 同じ理由で、スキーマ 8 以前が整数の列で持つ走行距離の列を小数の列にする：
+          // bikes.current_mileage、maintenance_records.mileage、
+          // ride_logs.added_km と mileage_at_end。
+          // 表がまだ無い版から上げるときは、上の createTable が小数の列で作る
+          if (from < 9) {
+            await m.alterTable(TableMigration(bikes));
+          }
+          if (from >= 2 && from < 9) {
+            await m.alterTable(TableMigration(maintenanceRecords));
+          }
+          if (from >= 5 && from < 9) {
+            await m.alterTable(TableMigration(rideLogs));
           }
         },
         // SQLite は外部キー制約が既定で無効。バイク削除時に記録も消すために有効にする

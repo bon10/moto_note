@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,7 +84,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
         _licensePlateController.text = bike.licensePlate ?? '';
         _vinController.text = bike.vin ?? '';
         _colorController.text = bike.color ?? '';
-        _mileageController.text = bike.currentMileage.toString();
+        _mileageController.text = formatDistanceKmInput(bike.currentMileage);
         _existingImageFileName = bike.imageFileName;
       });
     }
@@ -244,7 +245,8 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
                 hintText: '例: 5000',
                 prefixIcon: Icon(Icons.route),
               ),
-              keyboardType: TextInputType.number,
+              keyboardType: distanceKmKeyboardType,
+              inputFormatters: [distanceKmInputFormatter],
             ),
             const SizedBox(height: 16),
 
@@ -438,7 +440,7 @@ class _BikeFormScreenState extends ConsumerState<BikeFormScreen> {
             : _colorController.text.trim(),
         currentMileage: _mileageController.text.isEmpty
             ? 0
-            : int.tryParse(_mileageController.text) ?? 0,
+            : double.tryParse(_mileageController.text) ?? 0,
         imageFileName: imageFileName,
         createdAt: _originalBike?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),

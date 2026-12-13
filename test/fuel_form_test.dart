@@ -8,6 +8,7 @@ import 'package:moto_note/core/database/app_database.dart';
 import 'package:moto_note/core/providers/database_provider.dart';
 import 'package:moto_note/core/router/app_router.dart';
 import 'package:moto_note/features/bikes/providers/bike_provider.dart';
+import 'package:moto_note/core/utils/distance.dart';
 import 'package:moto_note/features/fuel/providers/fuel_provider.dart';
 import 'package:moto_note/features/maintenance/providers/maintenance_provider.dart';
 import 'package:moto_note/features/maintenance/reminder_scheduler.dart';
@@ -116,6 +117,76 @@ void main() {
     await tester.runAsync(
         () async => saved = (await BikeRepository(db).getBike(bike.id))!);
     expect(saved.currentMileage, 10180);
+  });
+
+  testWidgets('満タンからの距離は小数第 1 位まで入力でき、そのまま保存する', (tester) async {
+    await openApp(tester);
+    await openNewForm(tester);
+    await tester.tap(find.text('満タンからの距離'));
+    await _settle(tester);
+
+    final trip = find.widgetWithText(TextFormField, '満タンからの距離 *');
+    expect(
+      tester
+          .widget<TextField>(
+              find.descendant(of: trip, matching: find.byType(TextField)))
+          .keyboardType,
+      const TextInputType.numberWithOptions(decimal: true),
+    );
+    // 小数第 2 位は受け付けない
+    await tester.enterText(trip, '210.55');
+    await _settle(tester);
+    expect(find.widgetWithText(TextFormField, '210.55'), findsNothing);
+
+    await tester.enterText(trip, '210.5');
+    await tester.enterText(find.widgetWithText(TextFormField, '給油量 *'), '7');
+    await _settle(tester);
+    await tester.tap(find.text('保存'));
+    await _settle(tester);
+
+    final record = (await records(tester)).single;
+    expect(record.tripDistance, 210.5);
+
+    // 編集で開くと、保存した小数のまま入力欄に入る
+    container.read(routerProvider).push('/fuel/${record.id}/edit');
+    await _settle(tester);
+    expect(find.widgetWithText(TextFormField, '210.5'), findsOneWidget);
+  });
+
+  testWidgets('走行距離は小数第 1 位まで入力でき、そのまま保存する', (tester) async {
+    await openApp(tester);
+    await openNewForm(tester);
+
+    final mileage = find.widgetWithText(TextFormField, '走行距離 *');
+    expect(
+      tester
+          .widget<TextField>(
+              find.descendant(of: mileage, matching: find.byType(TextField)))
+          .keyboardType,
+      const TextInputType.numberWithOptions(decimal: true),
+    );
+    await tester.enterText(mileage, '10210.5');
+    await tester.enterText(find.widgetWithText(TextFormField, '給油量 *'), '7');
+    await _settle(tester);
+    await tester.tap(find.text('保存'));
+    await _settle(tester);
+
+    final record = (await records(tester)).single;
+    expect(record.mileage, 10210.5);
+    expect(record.isMileageEstimated, isFalse);
+
+    // 編集で開くと、保存した小数のまま入力欄に入る
+    container.read(routerProvider).push('/fuel/${record.id}/edit');
+    await _settle(tester);
+    expect(find.widgetWithText(TextFormField, '10210.5'), findsOneWidget);
+  });
+
+  test('給油記録の距離は、整数なら小数点以下を付けずに表示する', () {
+    expect(formatDistanceKm(210.5), '210.5');
+    expect(formatDistanceKm(210), '210');
+    expect(formatDistanceKm(1210.5), '1,210.5');
+    expect(formatDistanceKmInput(1210.5), '1210.5');
+    expect(formatDistanceKmInput(1210), '1210');
   });
 
   testWidgets('満タンでない給油は距離を入力せず、満タンからの距離を持たない', (tester) async {

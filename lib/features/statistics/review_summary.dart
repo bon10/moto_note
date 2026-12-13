@@ -1,3 +1,4 @@
+import '../../core/utils/distance.dart';
 import 'dart:math';
 
 import '../../models/fuel_record.dart';
@@ -67,7 +68,7 @@ class ReviewSummary {
   final int fuelCost;
 
   /// 走った距離（km）。期間内に走行距離の記録が 1 件も無ければ null
-  final int? distanceKm;
+  final double? distanceKm;
 
   /// 平均燃費（km/L）。期間内に終わった燃費の区間が無ければ null
   final double? kmPerLiter;
@@ -134,15 +135,15 @@ ReviewSummary summarizeReview({
 ///
 /// 最後に入力した値ではなく最大値を使うのは、古い日付の記録を後から入力しても
 /// 距離が負にならないようにするため
-int? _distanceKm(
+double? _distanceKm(
   List<MaintenanceRecord> maintenance,
   List<FuelRecord> fuel,
   List<RideLog> rides,
   ReviewPeriod period,
 ) {
   // バイクごとの走行距離の記録（日付と走行距離）
-  final readings = <String, List<(DateTime, int)>>{};
-  void add(String bikeId, DateTime date, int mileage) =>
+  final readings = <String, List<(DateTime, double)>>{};
+  void add(String bikeId, DateTime date, double mileage) =>
       (readings[bikeId] ??= []).add((date, mileage));
   for (final r in fuel) {
     add(r.bikeId, r.date, r.mileage);
@@ -157,7 +158,7 @@ int? _distanceKm(
     }
   }
 
-  int? total;
+  double? total;
   for (final bikeReadings in readings.values) {
     final inPeriod = [
       for (final (date, km) in bikeReadings)
@@ -169,7 +170,8 @@ int? _distanceKm(
         if (date.isBefore(period.start)) km
     ];
     final from = before.isNotEmpty ? before.reduce(max) : inPeriod.reduce(min);
-    total = (total ?? 0) + max(0, inPeriod.reduce(max) - from);
+    total =
+        roundToTenthKm((total ?? 0) + max(0.0, inPeriod.reduce(max) - from));
   }
   return total;
 }

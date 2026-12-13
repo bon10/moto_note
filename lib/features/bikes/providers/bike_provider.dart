@@ -35,7 +35,9 @@ class BikeRepository {
 
   Stream<Bike?> watchBike(String bikeId) {
     final query = _db.select(_db.bikes)..where((t) => t.id.equals(bikeId));
-    return query.watchSingleOrNull().map((row) => row == null ? null : _toBike(row));
+    return query
+        .watchSingleOrNull()
+        .map((row) => row == null ? null : _toBike(row));
   }
 
   Future<Bike?> getBike(String bikeId) async {
@@ -52,7 +54,8 @@ class BikeRepository {
   /// バイクを作成する。引数の id・作成日時・更新日時は無視して採番し直す
   Future<Bike> createBike(Bike bike) async {
     final now = DateTime.now();
-    final created = bike.copyWith(id: _uuid.v4(), createdAt: now, updatedAt: now);
+    final created =
+        bike.copyWith(id: _uuid.v4(), createdAt: now, updatedAt: now);
     await _db.into(_db.bikes).insert(_toCompanion(created));
     return created;
   }
@@ -69,7 +72,7 @@ class BikeRepository {
     await (_db.delete(_db.bikes)..where((t) => t.id.equals(bikeId))).go();
   }
 
-  Future<void> updateMileage(String bikeId, int mileage) async {
+  Future<void> updateMileage(String bikeId, double mileage) async {
     await (_db.update(_db.bikes)..where((t) => t.id.equals(bikeId))).write(
       BikesCompanion(
         currentMileage: Value(mileage),

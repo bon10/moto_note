@@ -10,7 +10,7 @@ void main() {
   const chainKmOnly = MaintenanceCategory(id: 'chain', name: 'チェーン', intervalKm: 500);
   const wash = MaintenanceCategory(id: 'wash', name: '洗車');
 
-  Bike bike(int mileage) => Bike(
+  Bike bike(double mileage) => Bike(
         id: 'b1',
         name: 'CB400SF',
         model: 'NC42',
@@ -19,7 +19,7 @@ void main() {
         updatedAt: now,
       );
 
-  MaintenanceRecord record(String categoryId, DateTime date, int? mileage, {String bikeId = 'b1'}) =>
+  MaintenanceRecord record(String categoryId, DateTime date, double? mileage, {String bikeId = 'b1'}) =>
       MaintenanceRecord(
         id: '$categoryId-$date-$mileage',
         bikeId: bikeId,
@@ -29,6 +29,21 @@ void main() {
         createdAt: date,
         updatedAt: date,
       );
+
+  test('100 m の位まである走行距離でも、残りを 100 m の位まで求める', () {
+    final reminders = computeReminders(
+      bike: bike(11999.6),
+      categories: [oil],
+      records: [record('oil', DateTime(2026, 3, 1), 9000.2)],
+      now: now,
+    );
+
+    // 小数のまま引くと 0.6000000000003638 になる
+    final r = reminders.single;
+    expect(r.dueMileage, 12000.2);
+    expect(r.remainingKm, 0.6);
+    expect(r.isOverdueByMileage, isFalse);
+  });
 
   test('距離と期間から次回時期と残りを求める', () {
     final reminders = computeReminders(

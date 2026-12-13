@@ -1,7 +1,7 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../providers/maintenance_provider.dart';
 import '../reminder.dart';
@@ -34,7 +34,8 @@ class MileageOverdueBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notices = ref.watch(unacknowledgedMileageOverduesProvider).value ?? [];
+    final notices =
+        ref.watch(unacknowledgedMileageOverduesProvider).value ?? [];
     if (notices.isEmpty) return const SizedBox.shrink();
 
     final colors = Theme.of(context).colorScheme;
@@ -87,21 +88,21 @@ class _NoticeRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // 何 km 超えたかを添えて、どれくらい急ぐべきかが分かるようにする
-    final reminders = ref.watch(maintenanceRemindersProvider(notice.bikeId)).value ?? [];
+    final reminders =
+        ref.watch(maintenanceRemindersProvider(notice.bikeId)).value ?? [];
     final km = reminders
         .where((r) => r.category.id == notice.categoryId)
         .firstOrNull
         ?.remainingKm;
-    final over = km != null && km <= 0
-        ? '（${NumberFormat('#,###').format(-km)}km 超過）'
-        : '';
+    final over = km != null && km <= 0 ? '（${formatDistanceKm(-km)}km 超過）' : '';
     return InkWell(
       onTap: () => context.push('/bikes/${notice.bikeId}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Text(
           '${notice.bikeName}：${notice.categoryName}$over',
-          style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+          style:
+              TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
         ),
       ),
     );

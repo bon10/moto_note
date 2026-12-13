@@ -1,3 +1,4 @@
+import '../../core/utils/distance.dart';
 import '../../models/bike.dart';
 import '../../models/maintenance_category.dart';
 import '../../models/maintenance_record.dart';
@@ -17,13 +18,13 @@ class MaintenanceReminder {
   final MaintenanceRecord lastRecord;
 
   /// 次回の走行距離（km）。前回の記録に走行距離が無いか、距離の間隔が無い項目では null
-  final int? dueMileage;
+  final double? dueMileage;
 
   /// 次回の日付。期間の間隔が無い項目では null
   final DateTime? dueDate;
 
   /// 次回までの残り距離（km）。過ぎていれば 0 以下
-  final int? remainingKm;
+  final double? remainingKm;
 
   /// 次回までの残り日数。過ぎていれば負の値
   final int? remainingDays;
@@ -64,13 +65,14 @@ List<MaintenanceReminder> computeReminders({
     if (last == null) continue;
 
     final dueMileage = (category.intervalKm != null && last.mileage != null)
-        ? last.mileage! + category.intervalKm!
+        ? roundToTenthKm(last.mileage! + category.intervalKm!)
         : null;
     final dueDate = category.intervalMonths != null
         ? addMonths(last.date, category.intervalMonths!)
         : null;
-    final remainingKm =
-        dueMileage != null ? dueMileage - bike.currentMileage : null;
+    final remainingKm = dueMileage != null
+        ? roundToTenthKm(dueMileage - bike.currentMileage)
+        : null;
     final remainingDays = dueDate?.difference(today).inDays;
 
     reminders.add(MaintenanceReminder(
@@ -90,7 +92,7 @@ List<MaintenanceReminder> computeReminders({
 
 ReminderStatus _status(
   MaintenanceCategory category,
-  int? remainingKm,
+  double? remainingKm,
   int? remainingDays,
 ) {
   final kmOverdue = remainingKm != null && remainingKm <= 0;
@@ -115,7 +117,8 @@ MaintenanceRecord? latestRecord(Iterable<MaintenanceRecord> records) {
       continue;
     }
     final byDate = r.date.compareTo(latest.date);
-    if (byDate > 0 || (byDate == 0 && (r.mileage ?? 0) > (latest.mileage ?? 0))) {
+    if (byDate > 0 ||
+        (byDate == 0 && (r.mileage ?? 0) > (latest.mileage ?? 0))) {
       latest = r;
     }
   }

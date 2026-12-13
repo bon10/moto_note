@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,8 +21,10 @@ class BikeMaintenanceSection extends ConsumerWidget {
     final records = ref.watch(maintenanceRecordsProvider(bikeId));
     final categories = ref.watch(maintenanceCategoriesProvider).value ?? [];
     final categoriesById = {for (final c in categories) c.id: c};
-    final titleStyle =
-        Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold);
+    final titleStyle = Theme.of(context)
+        .textTheme
+        .titleLarge
+        ?.copyWith(fontWeight: FontWeight.bold);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,7 +81,10 @@ class BikeMaintenanceSection extends ConsumerWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey),
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(color: Colors.grey),
       ),
     );
   }
@@ -106,11 +112,12 @@ class _ReminderTile extends StatelessWidget {
 
 /// 残りの表示（例：「あと 500km・2026/05/30 まで あと 12 日」）
 String remainingLabel(MaintenanceReminder r) {
-  final number = NumberFormat('#,###');
   final parts = <String>[];
   final km = r.remainingKm;
   if (km != null) {
-    parts.add(km > 0 ? 'あと ${number.format(km)}km' : '${number.format(-km)}km 超過');
+    parts.add(km > 0
+        ? 'あと ${formatDistanceKm(km)}km'
+        : '${formatDistanceKm(-km)}km 超過');
   }
   final days = r.remainingDays;
   if (days != null) {

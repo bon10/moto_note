@@ -15,7 +15,7 @@ class MaintenanceRecord {
   final DateTime date;
 
   /// 実施時のオドメーターの値（km）
-  final int? mileage;
+  final double? mileage;
   final WorkType workType;
 
   /// ショップ名。[workType] が [WorkType.shop] のときだけ使う

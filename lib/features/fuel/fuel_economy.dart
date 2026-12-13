@@ -1,5 +1,6 @@
 import '../../models/fuel_record.dart';
 import '../../models/maintenance_record.dart';
+import '../../core/utils/distance.dart';
 
 /// 満タンから次の満タンまでの 1 区間の燃費
 class FuelEconomyInterval {
@@ -15,7 +16,7 @@ class FuelEconomyInterval {
 
   /// 区間で走った距離（km）。終わりの記録に満タンからの距離があればその値、
   /// 無ければ始まりと終わりの走行距離の差
-  final int distanceKm;
+  final double distanceKm;
 
   FuelEconomyInterval({
     required this.start,
@@ -25,7 +26,7 @@ class FuelEconomyInterval {
   });
 
   /// 区間の始まりの走行距離。始まりの給油が無い区間でも、終わりから距離を引いて求まる
-  int get startMileage => end.mileage - distanceKm;
+  double get startMileage => roundToTenthKm(end.mileage - distanceKm);
 
   double get kmPerLiter => distanceKm / liters;
 }
@@ -55,13 +56,13 @@ List<FuelEconomyInterval> computeFuelIntervals(List<FuelRecord> records) {
     }
     liters += record.liters;
 
-    final int? distance;
+    final double? distance;
     if (record.tripDistance != null) {
       distance = record.tripDistance;
     } else if (start != null &&
         !start.isMileageEstimated &&
         !record.isMileageEstimated) {
-      distance = record.mileage - start.mileage;
+      distance = roundToTenthKm(record.mileage - start.mileage);
     } else {
       distance = null;
     }
@@ -107,23 +108,24 @@ int compareFuelRecords(FuelRecord a, FuelRecord b) {
 /// 過去の日付で入力した記録が、後の記録より後ろに並ばないようにするため。
 ///
 /// [others] は同じバイクの他の給油記録（編集中の記録自身は含めない）。
-int estimateFuelMileage({
+double estimateFuelMileage({
   required List<FuelRecord> others,
-  required int bikeMileage,
+  required double bikeMileage,
   required DateTime date,
-  int? tripDistance,
+  double? tripDistance,
 }) {
   final day = DateTime(date.year, date.month, date.day);
   final earlier = others.where((r) => !r.date.isAfter(day)).toList();
   final later = others.where((r) => r.date.isAfter(day)).toList();
-  int maxMileage(Iterable<FuelRecord> rs) =>
+  double maxMileage(Iterable<FuelRecord> rs) =>
       rs.map((r) => r.mileage).reduce((a, b) => a > b ? a : b);
 
-  int estimate;
+  double estimate;
   if (tripDistance != null) {
     final fullTanks = earlier.where((r) => r.isFullTank);
-    estimate =
-        fullTanks.isEmpty ? bikeMileage : maxMileage(fullTanks) + tripDistance;
+    estimate = fullTanks.isEmpty
+        ? bikeMileage
+        : roundToTenthKm(maxMileage(fullTanks) + tripDistance);
   } else {
     estimate = earlier.isEmpty ? bikeMileage : maxMileage(earlier);
   }
@@ -139,7 +141,7 @@ int estimateFuelMileage({
 /// 距離の合計を給油量の合計で割る。短い区間の燃費が平均を大きく動かさないようにするため。
 /// 区間が無ければ null
 double? averageKmPerLiter(Iterable<FuelEconomyInterval> intervals) {
-  var distance = 0;
+  var distance = 0.0;
   var liters = 0.0;
   for (final i in intervals) {
     distance += i.distanceKm;

@@ -159,7 +159,7 @@ void main() {
       expect((await rides.getPoints(ride.id)).last.afterGap, isTrue);
     });
 
-    test('保存すると距離を km に四捨五入して走行距離に足し、停車を閉じる', () async {
+    test('保存すると距離を 100 m の位に四捨五入して走行距離に足し、停車を閉じる', () async {
       final ride = await rides.startRide(bike.id, now: t0);
       await rides.applyEvents(ride.id, [
         point(t0.add(const Duration(minutes: 1)), 35.0),
@@ -174,9 +174,9 @@ void main() {
 
       expect(saved.status, RideStatus.saved);
       expect(saved.endedAt, end);
-      expect(saved.addedKm, 3);
-      expect(saved.mileageAtEnd, 10003);
-      expect((await bikes.getBike(bike.id))!.currentMileage, 10003);
+      expect(saved.addedKm, 2.8);
+      expect(saved.mileageAtEnd, 10002.8);
+      expect((await bikes.getBike(bike.id))!.currentMileage, 10002.8);
       expect((await rides.getStops(ride.id)).single.endedAt, end);
       expect(await rides.getActiveRide(), isNull);
     });
@@ -188,7 +188,7 @@ void main() {
         point(t0.add(const Duration(minutes: 30)), 35.05), // 約 5.56km
       ]);
       final saved = await rides.saveRide(ride.id, now: t0);
-      expect(saved.addedKm, 6);
+      expect(saved.addedKm, 5.6);
 
       await rides.deleteRide(ride.id);
       expect((await bikes.getBike(bike.id))!.currentMileage, 10000);
@@ -462,7 +462,7 @@ void main() {
 
   group('一覧・ふりかえり・＋ ボタン', () {
     RideLog savedRide(String bikeId, DateTime start, double meters,
-            {int? mileageAtEnd}) =>
+            {double? mileageAtEnd}) =>
         RideLog(
           id: 'ride-$bikeId-${start.toIso8601String()}',
           bikeId: bikeId,
