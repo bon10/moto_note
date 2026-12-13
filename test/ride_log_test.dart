@@ -418,44 +418,11 @@ void main() {
       expect(refreshed, isEmpty);
     });
 
-    test('位置の取得側が走り出さないまま記録をやめたら、移動ログを消す', () async {
-      final ride = await recorder.start(bike.id);
-      final now = DateTime.now();
-      tracker.queued.addAll([
-        point(now.add(const Duration(seconds: 1)), 35.0),
-        RideAbandonEvent(now.add(const Duration(minutes: 30))),
-      ]);
-      tracker.active = false;
-      await recorder.sync();
-      expect(await rides.getRide(ride.id), isNull);
-      expect(await rides.getActiveRide(), isNull);
-    });
-
-    test('アプリ側で走り出したと判定していれば、記録をやめた知らせが来ても消さない', () async {
-      final ride = await recorder.start(bike.id);
-      final now = DateTime.now();
-      await rides.applyEvents(ride.id, [
-        point(now.add(const Duration(seconds: 1)), 35.0),
-        point(now.add(const Duration(seconds: 21)), 35.001),
-        point(now.add(const Duration(seconds: 41)), 35.002),
-      ]);
-      tracker.queued.add(RideAbandonEvent(now.add(const Duration(minutes: 30))));
-      await recorder.sync();
-      expect((await rides.getRide(ride.id))!.isRecording, isTrue);
-    });
-
-    test('起動時、走り出さないまま 30 分たった記録は、位置の取得を再開せずに消す', () async {
+    test('走り出さないまま 30 分を過ぎても、移動ログを消さずに位置の取得を続ける', () async {
       final ride = await rides.startRide(bike.id, now: t0);
-      await recorder.restore(now: t0.add(const Duration(minutes: 30)));
-      expect(tracker.active, isFalse);
-      expect(await rides.getRide(ride.id), isNull);
-    });
-
-    test('起動時、走り出す前でも 30 分たっていなければ、位置の取得を再開する', () async {
-      final ride = await rides.startRide(bike.id, now: t0);
-      await recorder.restore(now: t0.add(const Duration(minutes: 29)));
+      await recorder.restore();
       expect(tracker.active, isTrue);
-      expect(await rides.getRide(ride.id), isNotNull);
+      expect((await rides.getRide(ride.id))!.isRecording, isTrue);
     });
 
     test('出来事が届いたら DB に移す', () async {
