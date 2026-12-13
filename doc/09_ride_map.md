@@ -105,7 +105,7 @@ flowchart LR
   subgraph app["本アプリ"]
     screen["地図が出る画面<br>（記録中・保存した移動ログ・感想）"]
     map["RideRouteMap<br>ride_route_map.dart"]
-    style["loadRideMapStyle / rewriteRideMapStyle<br>map_style.dart"]
+    mapStyle["loadRideMapStyle / rewriteRideMapStyle<br>map_style.dart"]
   end
   subgraph lib["地図を描く部品"]
     fm["flutter_map"]
@@ -118,10 +118,10 @@ flowchart LR
   ofm(["OpenFreeMap<br>tiles.openfreemap.org"])
 
   screen --> map
-  map --> style
+  map --> mapStyle
   map --> fm --> vmt
-  style -- "読み込む" --> ofm
-  style -- "保存する／読めないときに使う" --> support
+  mapStyle -- "読み込む" --> ofm
+  mapStyle -- "保存する／読めないときに使う" --> support
   vmt -- "タイルを取る" --> ofm
   vmt -- "一時保存する" --> caches
 ```
