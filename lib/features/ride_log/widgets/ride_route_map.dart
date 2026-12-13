@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import '../../../models/ride_log.dart';
 import '../map_style.dart';
+import '../ride_math.dart';
 
 /// 経路の線の色。画面の色合い（ライト・ダーク）に合わせると、ダークモードでは薄い水色になり、
 /// 明るい地図の上で目立たなかったため、どちらでも同じ濃い青にする
@@ -21,7 +22,8 @@ const _stopTapSize = 44.0;
 /// 地図は OpenFreeMap（[loadRideMapStyle]）。地図の真下に出典を出す。地図の上に重ねると経路や
 /// 到着の印が隠れるため。地図の隣に出すことは OpenStreetMap Foundation の指針で認められている
 /// （https://osmfoundation.org/wiki/Licence/Attribution_Guidelines の「Interactive maps」、2026-12-12 に確認）。
-/// 記録が途切れた区間（アプリが終了されていた間）は、通った道が分からないため点線で結ぶ。
+/// 通った道が分からない区間（[isRouteUnknown]。アプリが終了されていた間と、トンネルなどで位置が
+/// 長く届かなかった区間）は、通った道と見分けられるよう点線で結ぶ。色を変えて目立たせる区間も同じ。
 /// 地図が読み込めない（電波が無い）ときも、経路の線は描く
 class RideRouteMap extends StatefulWidget {
   final List<RidePoint> points;
@@ -135,22 +137,26 @@ class _RideRouteMapState extends State<RideRouteMap> {
 
     final solid = <List<LatLng>>[[]];
     final gaps = <List<LatLng>>[];
+    final highlightedSolid = <List<LatLng>>[[]];
+    final highlightedGaps = <List<LatLng>>[];
+    bool inHighlight(RidePoint p) =>
+        highlight != null &&
+        !p.recordedAt.isBefore(highlight.$1) &&
+        !p.recordedAt.isAfter(highlight.$2);
     for (var i = 0; i < points.length; i++) {
-      if (points[i].afterGap && i > 0) {
+      final unknown = i > 0 && isRouteUnknown(points[i - 1], points[i]);
+      if (unknown) {
         gaps.add([coords[i - 1], coords[i]]);
         solid.add([]);
       }
       solid.last.add(coords[i]);
+      if (!inHighlight(points[i])) continue;
+      if (unknown && inHighlight(points[i - 1])) {
+        highlightedGaps.add([coords[i - 1], coords[i]]);
+        highlightedSolid.add([]);
+      }
+      highlightedSolid.last.add(coords[i]);
     }
-
-    final highlighted = highlight == null
-        ? <LatLng>[]
-        : [
-            for (var i = 0; i < points.length; i++)
-              if (!points[i].recordedAt.isBefore(highlight.$1) &&
-                  !points[i].recordedAt.isAfter(highlight.$2))
-                coords[i],
-          ];
 
     // 最初に表示する範囲。点が無ければ日本全体を出し、点が届いたら _fitToRoute で経路に合わせる
     void onReady() {
@@ -179,7 +185,16 @@ class _RideRouteMapState extends State<RideRouteMap> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: _buildMap(options, gaps, solid, highlighted, coords)),
+        Expanded(
+          child: _buildMap(
+            options,
+            gaps,
+            solid,
+            highlightedGaps,
+            highlightedSolid,
+            coords,
+          ),
+        ),
         const _Attribution(),
       ],
     );
@@ -189,7 +204,8 @@ class _RideRouteMapState extends State<RideRouteMap> {
     MapOptions options,
     List<List<LatLng>> gaps,
     List<List<LatLng>> solid,
-    List<LatLng> highlighted,
+    List<List<LatLng>> highlightedGaps,
+    List<List<LatLng>> highlightedSolid,
     List<LatLng> coords,
   ) {
     final stops = widget.stops;
@@ -221,14 +237,22 @@ class _RideRouteMapState extends State<RideRouteMap> {
                 borderStrokeWidth: 1.5,
                 borderColor: Colors.white,
               ),
-          if (highlighted.length >= 2)
+          for (final line in highlightedGaps)
             Polyline(
-              points: highlighted,
-              strokeWidth: 8,
+              points: line,
+              strokeWidth: 6,
               color: Colors.orange,
-              borderStrokeWidth: 1.5,
-              borderColor: Colors.white,
+              pattern: StrokePattern.dashed(segments: const [10, 8]),
             ),
+          for (final line in highlightedSolid)
+            if (line.length >= 2)
+              Polyline(
+                points: line,
+                strokeWidth: 8,
+                color: Colors.orange,
+                borderStrokeWidth: 1.5,
+                borderColor: Colors.white,
+              ),
         ]),
         MarkerLayer(markers: [
           for (final stop in stops)

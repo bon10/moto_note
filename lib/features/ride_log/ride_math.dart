@@ -25,6 +25,42 @@ double pathDistanceMeters(List<RidePoint> points) {
   return total;
 }
 
+/// 位置が届かなかった区間とみなす、連続する 2 点の間の時間の下限。
+///
+/// 走っている間、位置は 20m 進むごとに届く。信号待ちなどで止まっていた区間は、時間は空くが
+/// 距離は空かない。位置のズレで飛んだ点は、距離は空くが時間は空かない。両方が空いた区間だけが、
+/// トンネルや電波の届かない道を走っていて、通った道が分からない区間に当たる。
+/// 2026-12-08〜12 に実機で取った 4 本（計 5,867 点）では、30 秒以上かつ 300m 以上空いたのは
+/// トンネルの 1 区間（170 秒・2,882m）だけで、30 秒以上空いたそれ以外の区間は 195m 以下だった
+const unreceivedMinDuration = Duration(seconds: 30);
+
+/// 位置が届かなかった区間とみなす、連続する 2 点の間の直線距離（m）の下限。[unreceivedMinDuration] を参照
+const unreceivedMinMeters = 300.0;
+
+/// [previous] から、その次の点 [point] までの通った道が分からないか。
+///
+/// 記録が途切れたあとの最初の点（[RidePoint.afterGap]。アプリが終了されていた間）の手前と、
+/// 位置が長く届かなかった区間（[unreceivedMinDuration] 以上かつ [unreceivedMinMeters] 以上）が当たる。
+/// 地図では、通った道と見分けられるよう点線で結ぶ。距離は、どちらも前後の点を直線で結んで数える
+bool isRouteUnknown(RidePoint previous, RidePoint point) {
+  if (point.afterGap) return true;
+  if (point.recordedAt.difference(previous.recordedAt) <
+      unreceivedMinDuration) {
+    return false;
+  }
+  return distanceMeters(previous.latitude, previous.longitude, point.latitude,
+          point.longitude) >=
+      unreceivedMinMeters;
+}
+
+/// 経路に、通った道が分からない区間（[isRouteUnknown]）があるか
+bool hasUnknownRoute(List<RidePoint> points) {
+  for (var i = 1; i < points.length; i++) {
+    if (isRouteUnknown(points[i - 1], points[i])) return true;
+  }
+  return false;
+}
+
 /// 移動ログの時間の内訳
 class RideDurations {
   /// 開始から保存まで（記録中なら [now] まで）

@@ -281,7 +281,7 @@ class _SavedView extends ConsumerWidget {
           ref.watch(maintenanceRecordsProvider(ride.bikeId)).value ?? [],
       fuel: ref.watch(allFuelRecordsProvider).value ?? [],
     );
-    final hasGap = points.any((p) => p.afterGap);
+    final hasGap = hasUnknownRoute(points);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -330,7 +330,7 @@ class _SavedView extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(
-              '点線は記録が途切れた区間です。通った道が分からないため直線で結んで距離に足しており、実際より短めになります',
+              '点線は、トンネルなどで位置が届かなかった区間と、記録が途切れた区間です。通った道が分からないため直線で結んで距離に足しており、実際より短めになります',
               style: theme.textTheme.bodySmall,
             ),
           ),
