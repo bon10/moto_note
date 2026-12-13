@@ -52,7 +52,7 @@ moto_note/
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
   - 給油記録は、走行距離（オドメーターの値）で入力する方法と、満タンからの距離（トリップメーターの値）で入力する方法がある。満タンからの距離で入力した満タンの記録は、その距離を `trip_distance` に持ち、区間の距離にはこの値を使う（前の満タンの記録が無くても燃費が出る）。走行距離で入力した記録は、前の満タンの記録との走行距離の差を使う
-  - 満タンからの距離で入力した記録の走行距離（`mileage`）は、本アプリが入れた推定値で、`is_mileage_estimated` が真になる。推定のしかたは `estimateFuelMileage`（`lib/features/fuel/fuel_economy.dart`）にある。推定値は記録を走った順に並べることと、バイクの走行距離を引き上げることに使い、燃費の計算で走行距離の差としては使わない
+  - 満タンからの距離で入力した記録の走行距離（`mileage`）は、本アプリが入れた推定値で、`is_mileage_estimated` が真になる。推定のしかたは `estimateFuelMileage`（`lib/features/fuel/fuel_economy.dart`）にある。推定値は記録を走った順に並べることと、バイクの走行距離を引き上げることに使い、燃費の計算で走行距離の差としては使わない。仕様の全体は [doc/09_fuel_records.md](doc/09_fuel_records.md)
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
 - **移動ログ**：記録データと同じ SQLite に保存する。移動ログ本体（`ride_logs`）・位置（`ride_points`）・停車（`ride_stops`）・区間の感想（`ride_segment_comments`）の 4 つのテーブルに分ける。区間の感想を分けているのは、メンテナンス記録の感想と同じく、データを渡すときに感想だけを除けるようにするため
   - 記録中の位置は、まず iOS のネイティブコード（`ios/Runner/RideTracker.swift`）がアプリ専用フォルダの `Library/Application Support/ride_events.jsonl` にためる。アプリはこれを取り出して DB に移し、取り出した分はファイルから消す。iOS が位置の変化でアプリを起動し直したとき、画面（Flutter）が立ち上がらないまま動くことがあるため、ネイティブだけで記録を続けられるようにしている
