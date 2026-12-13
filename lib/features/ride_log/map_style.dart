@@ -110,7 +110,7 @@ const _water = '#aad3df';
 
 /// 道路の色。キーは Liberty のレイヤーの id に含まれる道路の種類で、値は（道路の色, 縁の色）。
 /// 種類を 2 つまとめたレイヤー（trunk_primary など）は、道路の種類（class）で色を分ける。
-/// Liberty は高速道路以外がどれも同じ黄色で、国道と県道の見分けがつかなかったため
+/// Liberty は高速道路以外がどれも同じ黄色で、道路の種類の見分けがつかなかったため
 const _roadColors = <String, (Object, Object)>{
   'motorway': ('#e892a2', '#dc2a67'),
   'trunk_primary': (

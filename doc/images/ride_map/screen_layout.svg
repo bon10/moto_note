@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" font-family="'Hiragino Sans','Noto Sans JP',sans-serif" font-size="14">
+  <rect width="760" height="560" fill="#ffffff"/>
+
+  <!-- 端末 -->
+  <rect x="20" y="20" width="320" height="520" rx="18" fill="#fdf7ff" stroke="#444" stroke-width="2"/>
+  <rect x="20" y="20" width="320" height="48" rx="18" fill="#f1e9f7"/>
+  <text x="40" y="50" font-size="16" fill="#222">←　保存した移動ログ</text>
+
+  <!-- 地図の部品 -->
+  <rect x="20" y="68" width="320" height="250" fill="#f2efe9"/>
+  <path d="M20 180 Q90 120 150 150 T340 110 V68 H20 Z" fill="#add19e"/>
+  <path d="M20 300 Q120 240 200 270 T340 230" fill="none" stroke="#aad3df" stroke-width="5"/>
+  <path d="M20 215 Q140 190 220 220 T340 200" fill="none" stroke="#a06b00" stroke-width="7"/>
+  <path d="M20 215 Q140 190 220 220 T340 200" fill="none" stroke="#fcd6a4" stroke-width="5"/>
+  <path d="M120 68 Q150 180 110 318" fill="none" stroke="#c84e2f" stroke-width="7"/>
+  <path d="M120 68 Q150 180 110 318" fill="none" stroke="#f9b29c" stroke-width="5"/>
+  <text x="150" y="196" font-size="11" fill="#7a3b00" stroke="#fff" stroke-width="3" paint-order="stroke">211</text>
+  <text x="128" y="120" font-size="11" fill="#7a3b00" stroke="#fff" stroke-width="3" paint-order="stroke">322</text>
+  <text x="240" y="262" font-size="15" fill="#000">嘉麻市</text>
+  <path d="M60 250 L130 205 L205 215 L260 150 L300 120" fill="none" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M60 250 L130 205 L205 215 L260 150 L300 120" fill="none" stroke="#1565c0" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="60" cy="250" r="10" fill="#4caf50" stroke="#fff" stroke-width="2"/>
+  <circle cx="205" cy="215" r="10" fill="#9e9e9e" stroke="#fff" stroke-width="2"/>
+  <text x="201" y="219" font-size="10" fill="#fff" font-weight="bold">P</text>
+  <circle cx="300" cy="120" r="10" fill="#f44336" stroke="#fff" stroke-width="2"/>
+
+  <!-- 出典 -->
+  <rect x="20" y="318" width="320" height="24" fill="#fdf7ff"/>
+  <text x="332" y="335" font-size="10" fill="#555" text-anchor="end">© OpenMapTiles Data from OpenStreetMap</text>
+
+  <!-- 地図の下の内容 -->
+  <line x1="20" y1="342" x2="340" y2="342" stroke="#ddd"/>
+  <text x="40" y="372" fill="#666">バイクの名前</text>
+  <text x="320" y="374" font-size="20" fill="#222" text-anchor="end">138.8 km</text>
+  <rect x="40" y="392" width="280" height="14" rx="4" fill="#e6e0ea"/>
+  <rect x="40" y="416" width="200" height="14" rx="4" fill="#e6e0ea"/>
+  <rect x="40" y="452" width="280" height="60" rx="8" fill="#efe9f3"/>
+  <text x="180" y="487" fill="#888" text-anchor="middle">走行時間・停車・感想など</text>
+
+  <!-- 注記 -->
+  <g fill="#222">
+    <line x1="340" y1="110" x2="400" y2="110" stroke="#888"/>
+    <text x="408" y="105" font-weight="bold">① 地図（VectorTileLayer）</text>
+    <text x="408" y="125" fill="#555">OpenFreeMap のタイルを、書き換えた</text>
+    <text x="408" y="143" fill="#555">スタイルで描く。読み込めないときは出ない</text>
+
+    <line x1="272" y1="140" x2="400" y2="200" stroke="#888"/>
+    <text x="408" y="195" font-weight="bold">② 経路の線と印</text>
+    <text x="408" y="215" fill="#555">地図の上に重ねる。地図が出ないときも描く</text>
+
+    <line x1="160" y1="192" x2="400" y2="262" stroke="#888"/>
+    <text x="408" y="258" font-weight="bold">③ 道路の番号</text>
+    <text x="408" y="278" fill="#555">道路の番号（国道 211 号なら 211）を文字で出す</text>
+
+    <line x1="340" y1="330" x2="400" y2="330" stroke="#888"/>
+    <text x="408" y="325" font-weight="bold">④ 出典</text>
+    <text x="408" y="345" fill="#555">地図の真下に出す。タップすると</text>
+    <text x="408" y="363" fill="#555">OpenStreetMap の著作権のページを開く</text>
+
+    <rect x="408" y="400" width="330" height="120" rx="8" fill="#f6f6f6" stroke="#ddd"/>
+    <text x="422" y="424" font-weight="bold">道路の色</text>
+    <rect x="422" y="436" width="36" height="8" fill="#e892a2" stroke="#dc2a67"/>
+    <text x="468" y="445" fill="#555">高速道路</text>
+    <rect x="422" y="456" width="36" height="8" fill="#f9b29c" stroke="#c84e2f"/>
+    <text x="468" y="465" fill="#555">幹線道路（trunk）</text>
+    <rect x="422" y="476" width="36" height="8" fill="#fcd6a4" stroke="#a06b00"/>
+    <text x="468" y="485" fill="#555">主要な道路（primary）</text>
+    <rect x="422" y="496" width="36" height="8" fill="#f7fabf" stroke="#707d05"/>
+    <text x="468" y="505" fill="#555">その次の道路（secondary）</text>
+  </g>
+</svg>

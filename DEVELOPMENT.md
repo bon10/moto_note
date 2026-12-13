@@ -56,7 +56,7 @@ moto_note/
   - 記録中の位置は、まず iOS のネイティブコード（`ios/Runner/RideTracker.swift`）がアプリ専用フォルダの `Library/Application Support/ride_events.jsonl` にためる。アプリはこれを取り出して DB に移し、取り出した分はファイルから消す。iOS が位置の変化でアプリを起動し直したとき、画面（Flutter）が立ち上がらないまま動くことがあるため、ネイティブだけで記録を続けられるようにしている
   - 記録中かどうか・停車中かどうかなどのネイティブ側の状態は、アプリが終了されても残るよう `UserDefaults`（キーは `rideTracker.` で始まる）に置く
   - 位置情報の「常に許可」を一度尋ねたかを `shared_preferences` のキー `rideAlwaysAsked` に保存する。iOS では「常に許可」を 1 回しか尋ねられないため、説明の画面も 1 回だけ出す
-- **地図**：地図の描き方（OpenFreeMap のスタイル・タイルの案内・記号の画像）を、アプリ専用フォルダの `Library/Application Support/map_style/` に保存する。電波が無いときに使うため。地図のタイルは vector_map_tiles が一時フォルダ（iOS では `Library/Caches`）に保存する。どちらも消えても次に電波があるときに読み込み直すだけで、データの受け渡しやバックアップの対象ではない。vector_map_tiles は保存した地図の絵をスタイルの `id` で区別するため、`map_style.dart` の書き換えの内容を変えたら `rideMapStyleId` の番号を上げる。上げないと、変える前に保存された絵が出続ける
+- **地図**：地図の描き方（OpenFreeMap のスタイル・タイルの案内・記号の画像）を、アプリ専用フォルダの `Library/Application Support/map_style/` に保存する。電波が無いときに使うため。地図のタイルは vector_map_tiles が一時フォルダ（iOS では `Library/Caches`）に保存する。どちらも消えても次に電波があるときに読み込み直すだけで、データの受け渡しやバックアップの対象ではない。vector_map_tiles は保存した地図の絵をスタイルの `id` で区別するため、`map_style.dart` の書き換えの内容を変えたら `rideMapStyleId` の番号を上げる。上げないと、変える前に保存された絵が出続ける。読み込みから描くまでの流れは [doc/09_ride_map.md](doc/09_ride_map.md) の図にある
 - **画像**：アプリのドキュメントフォルダ内の `bike_images/`。DB にはファイル名だけを保存し、パスは `ImageStore` が組み立てる。iOS ではアプリ更新時にアプリのデータ領域のパスが変わるため、フルパスを DB に保存しない
 
 ## テーブルを変更したとき
