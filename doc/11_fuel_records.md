@@ -177,7 +177,7 @@ flowchart TD
 
 ## 5. 保存するデータ
 
-給油記録は端末内の SQLite の `fuel_records` に保存する（定義は `lib/core/database/app_database.dart`）。2026-12-13 に `trip_distance` と `is_mileage_estimated` を足し、スキーマを 7 に上げた。
+給油記録は端末内の SQLite の `fuel_records` に保存する（定義は `lib/core/database/app_database.dart`）。2026-12-13 に `trip_distance` と `is_mileage_estimated` を足し、スキーマを 8 に上げた。
 
 ```mermaid
 erDiagram
@@ -254,4 +254,5 @@ sequenceDiagram
 |---|---|
 | `test/fuel_economy_test.dart` | 3 章の区間（入力のしかたが混ざったときを含む）、4 章の推定、平均燃費、記録の前後の燃費 |
 | `test/fuel_repository_test.dart` | 5 章の列の保存、推定値でのバイクの走行距離の引き上げ |
+| `test/app_database_migration_test.dart` | 5 章の列を足す移行：スキーマ 6・7 の DB を開くと 2 つの列が足され、すでにある給油記録が走行距離で入力した記録として残ること |
 | `test/fuel_form_test.dart` | 2 章の入力画面：満タンからの距離だけでの記録、入力のしかたを覚えること、満タンでない給油、編集で距離を直したときの走行距離 |

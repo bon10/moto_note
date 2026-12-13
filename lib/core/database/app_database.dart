@@ -217,10 +217,10 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'moto_note'));
 
   /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加 /
-  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加・
-  /// 給油記録に満タンからの距離と、走行距離が推定値かどうかを追加
+  /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加 /
+  /// 8: 給油記録に満タンからの距離と、走行距離が推定値かどうかを追加
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -255,7 +255,8 @@ class AppDatabase extends _$AppDatabase {
           if (from >= 5 && from < 7) {
             await m.addColumn(rideStops, rideStops.memo);
           }
-          if (from >= 3 && from < 7) {
+          // 2 以前から上げるときは、上の createTable が今の定義（下の 2 列を含む）で表を作る
+          if (from >= 3 && from < 8) {
             await m.addColumn(fuelRecords, fuelRecords.tripDistance);
             await m.addColumn(fuelRecords, fuelRecords.isMileageEstimated);
           }
