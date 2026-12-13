@@ -48,9 +48,11 @@ moto_note/
 ## データの保存先
 
 - **記録データ**：端末内の SQLite。DB ファイル名は `moto_note`（`AppDatabase` で指定）
-- **アプリの設定**：`shared_preferences`。今はメインのバイクの ID（キー `mainBikeId`）と、アプリのロックを使うかどうか（キー `appLockEnabled`）、走行距離が次回の目安距離を超えたときに端末へ通知するか（キー `mileageNotifyEnabled`）と何日後に通知するか（キー `mileageFollowUpDays`）、即時か日時指定か（キー `mileageNotifyTiming`）、日時指定のとき何時に通知するか（キー `mileageNotifyMinutes`、0 時からの分数）を保存する。バイクの履歴を渡すときに含めない値は、記録データではなくこちらに置く
+- **アプリの設定**：`shared_preferences`。今はメインのバイクの ID（キー `mainBikeId`）と、アプリのロックを使うかどうか（キー `appLockEnabled`）、走行距離が次回の目安距離を超えたときに端末へ通知するか（キー `mileageNotifyEnabled`）と何日後に通知するか（キー `mileageFollowUpDays`）、即時か日時指定か（キー `mileageNotifyTiming`）、日時指定のとき何時に通知するか（キー `mileageNotifyMinutes`、0 時からの分数）、給油記録を走行距離と満タンからの距離のどちらで入力するか（キー `fuelInputMode`、前回の保存で使ったほう）を保存する。バイクの履歴を渡すときに含めない値は、記録データではなくこちらに置く
   - メンテナンス記録の感想は、記録本体（`maintenance_records`）とは別のテーブル（`maintenance_comments`）に保存する。バイクを譲渡するときに感想だけを除いて渡すため
   - 給油記録（`fuel_records`）は満タンかどうかを持つ。燃費は満タンから次の満タンまでを 1 区間として求め、満タンでない給油はその区間の給油量に足す
+  - 給油記録は、走行距離（オドメーターの値）で入力する方法と、満タンからの距離（トリップメーターの値）で入力する方法がある。満タンからの距離で入力した満タンの記録は、その距離を `trip_distance` に持ち、区間の距離にはこの値を使う（前の満タンの記録が無くても燃費が出る）。走行距離で入力した記録は、前の満タンの記録との走行距離の差を使う
+  - 満タンからの距離で入力した記録の走行距離（`mileage`）は、本アプリが入れた推定値で、`is_mileage_estimated` が真になる。推定のしかたは `estimateFuelMileage`（`lib/features/fuel/fuel_economy.dart`）にある。推定値は記録を走った順に並べることと、バイクの走行距離を引き上げることに使い、燃費の計算で走行距離の差としては使わない
   - メンテナンス項目の初期値（間隔は一般的な目安）は、DB を作成したときに `AppDatabase._insertDefaultCategories` で入れる
 - **移動ログ**：記録データと同じ SQLite に保存する。移動ログ本体（`ride_logs`）・位置（`ride_points`）・停車（`ride_stops`）・区間の感想（`ride_segment_comments`）の 4 つのテーブルに分ける。区間の感想を分けているのは、メンテナンス記録の感想と同じく、データを渡すときに感想だけを除けるようにするため
   - 記録中の位置は、まず iOS のネイティブコード（`ios/Runner/RideTracker.swift`）がアプリ専用フォルダの `Library/Application Support/ride_events.jsonl` にためる。アプリはこれを取り出して DB に移し、取り出した分はファイルから消す。iOS が位置の変化でアプリを起動し直したとき、画面（Flutter）が立ち上がらないまま動くことがあるため、ネイティブだけで記録を続けられるようにしている
@@ -83,8 +85,9 @@ flutter test
 |---|---|
 | `bike_repository_test.dart` | バイクの登録・更新・削除 |
 | `maintenance_repository_test.dart` | 記録の保存、感想の別テーブル保存、バイク削除時の連動削除、項目の削除制限 |
-| `fuel_repository_test.dart` | 給油記録の保存・編集、バイクの走行距離の更新、バイク削除時の連動削除 |
-| `fuel_economy_test.dart` | 燃費の区間・平均燃費・平均単価・記録の前後比較の計算 |
+| `fuel_repository_test.dart` | 給油記録の保存・編集、満タンからの距離と推定値の印の保存、バイクの走行距離の更新、バイク削除時の連動削除 |
+| `fuel_economy_test.dart` | 燃費の区間（走行距離の差で求める区間、満タンからの距離で求める区間、両方が混ざったとき）・走行距離の推定・平均燃費・平均単価・記録の前後比較の計算 |
+| `fuel_form_test.dart` | 給油の入力画面：満タンからの距離だけでの記録、入力のしかたを覚えること、満タンでない給油、編集で距離を直したときの走行距離 |
 | `reminder_test.dart` | 次回メンテナンス時期の計算 |
 | `reminder_scheduler_test.dart` | 通知の予約・取り消し、走行距離が次回の目安距離を超えた日と後日の 1 回だけの通知、タップしたときに開く画面（通知の送り先は偽物に差し替え） |
 | `bike_list_test.dart` | バイク一覧のカードに出す最後の記録日と次のメンテナンス、走行距離が次回の目安距離を超えた項目のお知らせと「確認した」 |

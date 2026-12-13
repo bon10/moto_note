@@ -4,13 +4,19 @@ import 'package:moto_note/models/fuel_record.dart';
 import 'package:moto_note/models/maintenance_record.dart';
 
 FuelRecord fuel(int mileage, double liters,
-    {bool full = true, DateTime? date, int? cost}) {
+    {bool full = true,
+    DateTime? date,
+    int? cost,
+    int? trip,
+    bool estimated = false}) {
   final d = date ?? DateTime(2026, 1, 1).add(Duration(days: mileage ~/ 100));
   return FuelRecord(
     id: 'f$mileage',
     bikeId: 'b',
     date: d,
     mileage: mileage,
+    tripDistance: trip,
+    isMileageEstimated: estimated,
     liters: liters,
     cost: cost,
     isFullTank: full,
@@ -80,8 +86,126 @@ void main() {
         fuel(1000, 3),
         fuel(1300, 10),
       ]);
-      expect(intervals.single.start.liters, 3);
+      expect(intervals.single.start!.liters, 3);
       expect(intervals.single.kmPerLiter, 30);
+    });
+  });
+
+  group('満タンからの距離で入力した記録', () {
+    test('前の満タンの記録が無くても、その 1 件だけで区間になる', () {
+      final intervals =
+          computeFuelIntervals([fuel(1210, 7, trip: 210, estimated: true)]);
+      expect(intervals.single.start, isNull);
+      expect(intervals.single.distanceKm, 210);
+      expect(intervals.single.startMileage, 1000);
+      expect(intervals.single.kmPerLiter, 30);
+    });
+
+    test('給油を 1 回記録し忘れて走行距離の差が大きくても、入力した距離で求める', () {
+      final intervals = computeFuelIntervals([
+        fuel(1000, 12),
+        // 1000 → 1400 のあいだの満タンを記録し忘れた
+        fuel(1600, 7, trip: 210, estimated: true),
+      ]);
+      expect(intervals.single.kmPerLiter, 30);
+    });
+
+    test('満タンでない給油の量は、次の満タンの給油量に足す', () {
+      final intervals = computeFuelIntervals([
+        fuel(1210, 7, trip: 210, estimated: true),
+        fuel(1210, 3, full: false, estimated: true),
+        fuel(1510, 7, trip: 300, estimated: true),
+      ]);
+      expect(intervals.map((i) => i.liters), [7, 10]);
+      expect(intervals.last.kmPerLiter, 30);
+    });
+
+    test('走行距離で入力した記録の次なら、入力した距離で求める', () {
+      final intervals = computeFuelIntervals([
+        fuel(1000, 12),
+        fuel(1300, 10, trip: 290, estimated: true),
+      ]);
+      expect(intervals.single.distanceKm, 290);
+    });
+
+    test('走行距離が推定値の記録から、走行距離で入力した記録までは区間にしない', () {
+      final intervals = computeFuelIntervals([
+        fuel(1210, 7, trip: 210, estimated: true),
+        fuel(1900, 10),
+        fuel(2200, 10),
+      ]);
+      expect(intervals.map((i) => i.end.mileage), [1210, 2200]);
+    });
+
+    test('日付で前後を分けるとき、始まりの給油が無い区間は後に入れない', () {
+      final intervals =
+          computeFuelIntervals([fuel(1210, 7, trip: 210, estimated: true)]);
+      final c =
+          compareFuelEconomy(maintenance(DateTime(2026, 1, 5)), intervals);
+      expect(c.before, isEmpty);
+      expect(c.after, isEmpty);
+    });
+  });
+
+  group('estimateFuelMileage', () {
+    final day = DateTime(2026, 3, 1);
+
+    test('前の満タンの記録の走行距離に、満タンからの距離を足す', () {
+      expect(
+        estimateFuelMileage(
+          others: [
+            fuel(1000, 10, date: DateTime(2026, 2, 1)),
+            fuel(1100, 3, full: false, date: DateTime(2026, 2, 10)),
+          ],
+          bikeMileage: 1100,
+          date: day,
+          tripDistance: 210,
+        ),
+        1210,
+      );
+    });
+
+    test('給油記録が無ければバイクの走行距離', () {
+      expect(
+        estimateFuelMileage(
+            others: [], bikeMileage: 5000, date: day, tripDistance: 210),
+        5000,
+      );
+    });
+
+    test('最新の記録になるときは、バイクの走行距離より小さくしない', () {
+      expect(
+        estimateFuelMileage(
+          others: [fuel(1000, 10, date: DateTime(2026, 2, 1))],
+          bikeMileage: 1400,
+          date: day,
+          tripDistance: 210,
+        ),
+        1400,
+      );
+    });
+
+    test('満タンでない給油は、それまでの記録の走行距離の最大値とバイクの走行距離の大きいほう', () {
+      final others = [fuel(1000, 10, date: DateTime(2026, 2, 1))];
+      expect(estimateFuelMileage(others: others, bikeMileage: 900, date: day),
+          1000);
+      expect(estimateFuelMileage(others: others, bikeMileage: 1150, date: day),
+          1150);
+    });
+
+    test('後の日付の記録があるときは、その走行距離より大きくしない', () {
+      expect(
+        estimateFuelMileage(
+          others: [
+            fuel(1000, 10, date: DateTime(2026, 2, 1)),
+            fuel(1150, 10, date: DateTime(2026, 3, 10)),
+          ],
+          bikeMileage: 1150,
+          date: day,
+          tripDistance: 210,
+        ),
+        1150,
+      );
     });
   });
 
@@ -116,7 +240,7 @@ void main() {
       final c = compareFuelEconomy(
           maintenance(DateTime(2026, 1, 1), mileage: 1700), intervals);
       expect(c.before.map((i) => i.end.mileage), [1600, 1300]);
-      expect(c.after.map((i) => i.start.mileage), [2000]);
+      expect(c.after.map((i) => i.startMileage), [2000]);
       expect(c.beforeKmPerLiter, closeTo(600 / 22, 1e-9));
       expect(c.afterKmPerLiter, 40);
       expect(
@@ -128,7 +252,7 @@ void main() {
       final c =
           compareFuelEconomy(maintenance(DateTime(2026, 1, 17)), intervals);
       expect(c.before.map((i) => i.end.mileage), [1600, 1300]);
-      expect(c.after.map((i) => i.start.mileage), [1600, 2000]);
+      expect(c.after.map((i) => i.startMileage), [1600, 2000]);
     });
 
     test('前後それぞれ記録に近い区間を最大 3 件使う', () {
@@ -137,7 +261,7 @@ void main() {
       final c =
           compareFuelEconomy(maintenance(DateTime(2026), mileage: 1500), many);
       expect(c.before.map((i) => i.end.mileage), [1500, 1400, 1300]);
-      expect(c.after.map((i) => i.start.mileage), [1500, 1600, 1700]);
+      expect(c.after.map((i) => i.startMileage), [1500, 1600, 1700]);
     });
 
     test('片方に区間が無ければ増減率は出さない', () {

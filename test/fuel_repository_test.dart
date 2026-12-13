@@ -53,6 +53,32 @@ void main() {
     expect(records.single.isFullTank, isFalse);
   });
 
+  test('満タンからの距離と、走行距離が推定値かどうかを保存し、推定値でもバイクの走行距離を更新する', () async {
+    final now = DateTime.now();
+    await fuel.saveRecord(FuelRecord(
+      id: '',
+      bikeId: bike.id,
+      date: DateTime(2026, 5, 1),
+      mileage: 10210,
+      tripDistance: 210,
+      isMileageEstimated: true,
+      liters: 7,
+      createdAt: now,
+      updatedAt: now,
+    ));
+    final record = (await fuel.getRecords(bike.id)).single;
+    expect(record.tripDistance, 210);
+    expect(record.isMileageEstimated, isTrue);
+    expect((await bikes.getBike(bike.id))!.currentMileage, 10210);
+  });
+
+  test('走行距離で入力した記録は、満タンからの距離を持たず推定値でもない', () async {
+    await fuel.saveRecord(newRecord(10300));
+    final record = (await fuel.getRecords(bike.id)).single;
+    expect(record.tripDistance, isNull);
+    expect(record.isMileageEstimated, isFalse);
+  });
+
   test('走行距離が増えたときだけバイクの走行距離を更新する', () async {
     await fuel.saveRecord(newRecord(10300));
     expect((await bikes.getBike(bike.id))!.currentMileage, 10300);
