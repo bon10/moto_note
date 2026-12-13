@@ -45,7 +45,7 @@
 
 ### 2.2 比べた候補（2026-12-13）
 
-利用者の好みは openstreetmap.org の「地図のレイヤー」にある「MapTiler OMT」で、交通情報としては「交通マップ」だった。各事業者の公式ページを 2026-12-13 に取得して確かめた条件は次のとおり。
+利用者の好みは openstreetmap.org の「地図のレイヤー」にある「MapTiler OMT」で、交通情報としては「交通マップ」だった。各事業者の公式ページ（2026-12-13 時点）による条件は次のとおり。
 
 | | OpenFreeMap（採用） | MapTiler OMT | 交通マップ（Thunderforest） |
 |---|---|---|---|
@@ -55,18 +55,16 @@
 | 有料の料金 | — | 月 30 ドル（50 万リクエスト。超過は千リクエスト 0.15 ドル） | 月 125 ドル（150 万タイル）から |
 | 商用利用 | できる | 無料プランは非商用と開発用に限る | 規約ではできる。無料プランは事業者の裁量で提供 |
 | 出典の文 | © OpenMapTiles Data from OpenStreetMap | © MapTiler © OpenStreetMap contributors（無料プランはロゴも） | Maps © Thunderforest, Data © OpenStreetMap contributors |
-| 端末への保存 | 未確認 | 利用者ごとの一時的な保存はできる。まとめ取りはできない | できる。まとめ取りは上位のプランだけ |
+| 端末への保存 | 利用者が始める範囲のダウンロードは、1 回 3,000 タイル・50MB までできる。見た範囲の一時的な保存については記載が無い | 利用者ごとの一時的な保存はできる。まとめ取りはできない | できる。まとめ取りは上位のプランだけ |
 | キーの守り方 | — | ネイティブアプリは User-Agent で制限するよう案内 | キーを制限する仕組みの記載は見つからなかった |
 
-出どころ：[MapTiler の料金](https://www.maptiler.com/cloud/pricing/)、[MapTiler Cloud の規約](https://www.maptiler.com/terms/cloud/)、[MapTiler のキーの説明](https://docs.maptiler.com/cloud/api/authentication-key/)、[Thunderforest の料金](https://www.thunderforest.com/pricing/)、[Thunderforest の規約](https://www.thunderforest.com/terms/)。
+出どころ：[OpenFreeMap の規約](https://openfreemap.org/tos/)、[MapTiler の料金](https://www.maptiler.com/cloud/pricing/)、[MapTiler Cloud の規約](https://www.maptiler.com/terms/cloud/)、[MapTiler のキーの説明](https://docs.maptiler.com/cloud/api/authentication-key/)、[Thunderforest の料金](https://www.thunderforest.com/pricing/)、[Thunderforest の規約](https://www.thunderforest.com/terms/)。
 
 OpenFreeMap のまま見た目を書き換えることにした理由は 3 つある。
 
 1. **キーの置き場所が無い**：本アプリはサーバーを持たないので、API キーはアプリに埋め込むことになる。抜き取られて無料の範囲を使い切られると、地図が止まる。
 2. **無料のまま公開できるかが分からない**：MapTiler の無料プランは非商用と開発用に限られ、公開するアプリで使ってよいかを規約から読み取れなかった。
 3. **MapTiler OMT のスタイルをそのまま使えない**：スタイルは公開されておらず（キー無しで取得すると 403）、OpenFreeMap のタイルに当てることはできない。同じ OpenMapTiles のデータを使っているので、Liberty を書き換えて近い見た目にはできる。
-
-確かめていないこと：MapTiler と Thunderforest のスタイルを、本アプリの地図を描く部品で正しく描けるか（キーが無いため試していない）。MapTiler の一般規約（Cloud の規約とは別のページ）。
 
 ## 3. スタイルの書き換え
 
@@ -78,11 +76,11 @@ OpenFreeMap のまま見た目を書き換えることにした理由は 3 つ�
 | 地形の陰影の画像 | 読み込まない | ズーム 6 以下で全世界を見るときだけ使うもので、移動ログの地図ではほとんど出ない |
 | 地名・道路名・河川名 | 日本語の名前を出す。無ければローマ字、それも無ければ現地の名前 | Liberty は「Tokyo 東京」のようにローマ字と現地の文字を並べる |
 | 河川名 | ズーム 13 以上で出す（Liberty は 10 以上）。字を小さく、色を濃くする | 経路全体を見たとき、青い河川名が大きく繰り返し出て、経路の青い線と紛れた |
-| 道路の番号 | 記号の画像を外し、番号を文字で出す | Liberty の指定のままでは、本アプリの地図を描く部品で番号が出なかった。原因は確かめていない |
+| 道路の番号 | 記号の画像を外し、番号を文字で出す。枠は付かない | Liberty の指定のままでは、本アプリの地図を描く部品で番号が出なかった |
 | 道路の色 | 道路の種類ごとに分ける（下の表） | Liberty は高速道路以外がどれも同じ黄色で、道路の種類の見分けがつかなかった |
 | 森・水・地面の色 | openstreetmap.org の標準の地図に寄せる | 道路の色とあわせて、利用者の好みの見た目に近づける |
 
-道路の色。道路の種類は、地図のデータ（OpenMapTiles）が持つ `class` の値。日本の国道・県道がどの種類になるかは OpenStreetMap への登録のしかたによるもので、本アプリでは確かめていない。
+道路の色。道路の種類は、地図のデータ（OpenMapTiles）が持つ `class` の値。日本の国道・県道がどの種類になるかは OpenStreetMap への登録のしかたによるもので、本アプリは `class` の値だけで色を決める。
 
 | 道路の種類（class） | 道路の色 | 縁の色 |
 |---|---|---|
@@ -198,13 +196,7 @@ flowchart TD
 | スタイル・タイルの案内・記号の画像 | `Library/Application Support/map_style/` | 本アプリ（`map_style.dart`） | 読み込めるたびに上書きする。自動では消さない |
 | タイルと、描いた地図の絵 | `Library/Caches/.vector_map/` | vector_map_tiles | 30 日・50MB まで（vector_map_tiles の既定）。iOS が空き容量のために消すこともある |
 
-## 5. 確かめたことと、まだのこと
-
-- **確かめた**（2026-12-13、シミュレーター）：実際の 138.8km の移動ログを `RideRouteMap` に直接渡して描き、経路全体では河川名が出ず、道路の番号が出て、経路の線が川と紛れないこと。拡大すると河川名・道路名・地名が日本語で出ること。スタイルの `id` を変えると、前に保存した絵ではなく新しい見た目で描かれること
-- **まだ**：保存した移動ログの画面を開いての確認（使ったシミュレーターでタップが届かなかった）。実機での見え方と重さ
-- **残っていること**：道路の番号は文字だけで、枠は付かない
-
-## 6. 関係するファイル
+## 5. 関係するファイル
 
 | ファイル | 役割 |
 |---|---|
