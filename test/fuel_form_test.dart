@@ -209,6 +209,72 @@ void main() {
     expect(record.mileage, 10000);
   });
 
+  testWidgets('新しく記録すると今の時刻が入り、時刻の欄で選び直した時刻を保存する', (tester) async {
+    await openApp(tester);
+    await openNewForm(tester);
+
+    final before = TimeOfDay.now();
+    expect(find.text('時刻'), findsOneWidget);
+    expect(find.text('未入力'), findsNothing);
+
+    await tester.enterText(find.widgetWithText(TextFormField, '給油量 *'), '5');
+    await tester.tap(find.text('保存'));
+    await _settle(tester);
+    final first = (await records(tester)).single;
+    final after = TimeOfDay.now();
+    expect(
+        first.minuteOfDay,
+        inInclusiveRange(
+            before.hour * 60 + before.minute, after.hour * 60 + after.minute));
+
+    // 編集で時刻の欄を押すと時刻を選ぶ画面が出て、選んだ時刻を保存する
+    container.read(routerProvider).push('/fuel/${first.id}/edit');
+    await _settle(tester);
+    await tester.tap(find.text('時刻'));
+    await _settle(tester);
+    // 時刻を選ぶ画面を、キーボードで入力する形に切り替えて 7:05 を入れる
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await _settle(tester);
+    final fields = find.descendant(
+        of: find.byType(TimePickerDialog), matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), '7');
+    await tester.enterText(fields.at(1), '05');
+    await tester.tap(find.text('OK'));
+    await _settle(tester);
+    expect(find.text('7:05'), findsOneWidget);
+    await tester.tap(find.text('保存'));
+    await _settle(tester);
+    expect((await records(tester)).single.minuteOfDay, 7 * 60 + 5);
+  });
+
+  testWidgets('時刻が無い記録は、編集で時刻を選ばなければ時刻が無いまま保存し、一覧には日付だけを出す', (tester) async {
+    await openApp(tester);
+    late FuelRecord saved;
+    await tester.runAsync(() async {
+      final now = DateTime.now();
+      saved = await FuelRepository(db).saveRecord(FuelRecord(
+        id: '',
+        bikeId: bike.id,
+        date: DateTime(2026, 5, 1),
+        mileage: 10100,
+        liters: 7,
+        createdAt: now,
+        updatedAt: now,
+      ));
+    });
+
+    container.read(routerProvider).push('/fuel/${saved.id}/edit');
+    await _settle(tester);
+    expect(find.text('未入力'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, '給油量 *'), '8');
+    await tester.tap(find.text('保存'));
+    await _settle(tester);
+
+    final record = (await records(tester)).single;
+    expect(record.liters, 8);
+    expect(record.minuteOfDay, isNull);
+  });
+
   testWidgets('編集では入力したときの入力のしかたで開き、距離を直すと走行距離も同じ差だけ動く', (tester) async {
     await openApp(tester);
     late FuelRecord saved;

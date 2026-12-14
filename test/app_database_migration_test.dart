@@ -80,7 +80,7 @@ void main() {
     expect((await RideLogRepository(db).getStops('r1')).single.memo, '');
 
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 9);
+    expect(version.read<int>('user_version'), 10);
   });
 
   test('スキーマ 6 の DB を開くと、バイク・メンテナンス記録・移動ログの走行距離が小数を保存できる列になり、すでにある値は残る',
@@ -179,6 +179,70 @@ void main() {
     final saved = (await fuel.getRecords('b1')).single;
     expect(saved.tripDistance, 210.5);
     expect(saved.mileage, 12340.5);
+  });
+
+  test('スキーマ 6 の DB を開くと、給油記録に時刻の列が足され、すでにある給油記録は時刻が無いまま残る', () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      for (final sql in [..._schema6, ..._rows]) {
+        raw.execute(sql);
+      }
+      raw.execute('PRAGMA user_version = 6');
+    }));
+    addTearDown(db.close);
+
+    final record = (await FuelRepository(db).getRecords('b1')).single;
+    expect(record.minuteOfDay, isNull);
+    expect(record.mileage, 12340);
+  });
+
+  test('給油記録の表がスキーマ 9 の定義の DB を開くと、時刻の列が足され、すでにある給油記録は時刻が無いまま残り、時刻を保存できる',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
+      for (final sql in [..._schema6, ..._rows]) {
+        raw.execute(sql);
+      }
+      // 給油記録の表だけを、スキーマ 9 の定義（走行距離と満タンからの距離が小数の列）に作り直す。
+      // 9 から 10 への移行は給油記録の表だけを変えるため、ほかの表はスキーマ 6 の定義のままにしている
+      raw.execute('DROP TABLE fuel_records');
+      raw.execute('CREATE TABLE "fuel_records" ("id" TEXT NOT NULL, '
+          '"bike_id" TEXT NOT NULL REFERENCES bikes (id) ON DELETE CASCADE, '
+          '"date" INTEGER NOT NULL, "mileage" REAL NOT NULL, '
+          '"trip_distance" REAL NULL, '
+          '"is_mileage_estimated" INTEGER NOT NULL DEFAULT 0 '
+          'CHECK ("is_mileage_estimated" IN (0, 1)), '
+          '"liters" REAL NOT NULL, "cost" INTEGER NULL, '
+          '"is_full_tank" INTEGER NOT NULL DEFAULT 1 '
+          'CHECK ("is_full_tank" IN (0, 1)), '
+          '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, '
+          'PRIMARY KEY ("id"))');
+      raw.execute('INSERT INTO fuel_records (id, bike_id, date, mileage, '
+          'trip_distance, is_mileage_estimated, liters, cost, is_full_tank, '
+          'created_at, updated_at) '
+          "VALUES ('f1', 'b1', 86400, 12340.5, 210.5, 1, 10.5, 1800, 1, 0, 0)");
+      raw.execute('PRAGMA user_version = 9');
+    }));
+    addTearDown(db.close);
+    final fuel = FuelRepository(db);
+
+    final record = (await fuel.getRecords('b1')).single;
+    expect(record.minuteOfDay, isNull);
+    expect(record.mileage, 12340.5);
+    expect(record.tripDistance, 210.5);
+    expect(await _columnType(db, 'fuel_records', 'minute_of_day'), 'INTEGER');
+
+    await fuel.saveRecord(FuelRecord(
+      id: record.id,
+      bikeId: record.bikeId,
+      date: record.date,
+      minuteOfDay: 7 * 60 + 45,
+      mileage: record.mileage,
+      tripDistance: record.tripDistance,
+      isMileageEstimated: true,
+      liters: record.liters,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+    ));
+    expect((await fuel.getRecords('b1')).single.minuteOfDay, 7 * 60 + 45);
   });
 }
 

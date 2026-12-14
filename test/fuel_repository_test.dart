@@ -53,6 +53,46 @@ void main() {
     expect(records.single.isFullTank, isFalse);
   });
 
+  test('時刻を保存する。時刻が無い記録は無いまま保存する', () async {
+    final now = DateTime.now();
+    await fuel.saveRecord(FuelRecord(
+      id: '',
+      bikeId: bike.id,
+      date: DateTime(2026, 5, 1),
+      minuteOfDay: 15 * 60 + 30,
+      mileage: 10300,
+      liters: 5,
+      createdAt: now,
+      updatedAt: now,
+    ));
+    await fuel.saveRecord(newRecord(10400));
+    final records = await fuel.getRecords(bike.id);
+    expect(records.map((r) => r.minuteOfDay), [null, 15 * 60 + 30]);
+    expect(records.last.dateTime, DateTime(2026, 5, 1, 15, 30));
+    expect(records.first.dateTime, DateTime(2026, 5, 1));
+  });
+
+  test('走行距離と日付が同じ記録は、入力した順によらず時刻の新しい順に読み出す。時刻が無い記録は最後', () async {
+    final now = DateTime.now();
+    Future<void> save(int? minuteOfDay) => fuel.saveRecord(FuelRecord(
+          id: '',
+          bikeId: bike.id,
+          date: DateTime(2026, 5, 1),
+          minuteOfDay: minuteOfDay,
+          mileage: 10300,
+          isMileageEstimated: true,
+          liters: 5,
+          createdAt: now,
+          updatedAt: now,
+        ));
+    await save(18 * 60);
+    await save(null);
+    await save(9 * 60);
+    await save(12 * 60);
+    final records = await fuel.getRecords(bike.id);
+    expect(records.map((r) => r.minuteOfDay), [18 * 60, 12 * 60, 9 * 60, null]);
+  });
+
   test('満タンからの距離と、走行距離が推定値かどうかを保存し、推定値でもバイクの走行距離を更新する', () async {
     final now = DateTime.now();
     await fuel.saveRecord(FuelRecord(

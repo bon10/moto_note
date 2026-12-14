@@ -7,11 +7,12 @@ import 'package:moto_note/models/maintenance_record.dart';
 import 'package:moto_note/models/ride_log.dart';
 
 FuelRecord fuel(String bikeId, DateTime date, int mileage, double liters,
-    {int? cost, bool full = true, DateTime? createdAt}) {
+    {int? cost, bool full = true, DateTime? createdAt, int? minuteOfDay}) {
   return FuelRecord(
     id: '$bikeId-$mileage',
     bikeId: bikeId,
     date: date,
+    minuteOfDay: minuteOfDay,
     mileage: mileage.toDouble(),
     liters: liters,
     cost: cost,
@@ -85,6 +86,20 @@ void main() {
     test('メンテナンスと給油を日付の新しい順に並べる', () {
       final entries = mergeRecords(maintenance: [m1], fuel: [f2, f1]);
       expect(entries.map((e) => e.date), [f1.date, m1.date, f2.date]);
+    });
+
+    test('同じ日の給油は、後から入力した記録でも時刻の新しいほうを上に並べ、時刻が無い記録はその下に並べる', () {
+      final day = DateTime(2026, 11, 20);
+      final evening = fuel('a', day, 1300, 5,
+          minuteOfDay: 18 * 60, createdAt: DateTime(2026, 11, 20, 19));
+      final morning = fuel('a', day, 1200, 5,
+          minuteOfDay: 9 * 60, createdAt: DateTime(2026, 11, 20, 21));
+      final untimed =
+          fuel('a', day, 1100, 5, createdAt: DateTime(2026, 11, 20, 22));
+      final entries =
+          mergeRecords(maintenance: [], fuel: [untimed, morning, evening]);
+      expect(entries.map((e) => (e as FuelEntry).record.mileage),
+          [1300, 1200, 1100]);
     });
 
     test('種類とバイクで絞り込む', () {

@@ -34,6 +34,10 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
 
   String? _bikeId;
   DateTime _date = DateTime.now();
+
+  /// 給油した時刻。新規作成時は今の時刻を入れておく。
+  /// 時刻が無い記録の編集では、利用者が時刻を選ぶまで null のままにする
+  TimeOfDay? _time = TimeOfDay.now();
   bool _isFullTank = true;
   FuelInputMode _mode = FuelInputMode.mileage;
   FuelRecord? _original;
@@ -89,6 +93,10 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       _original = record;
       _bikeId = record.bikeId;
       _date = record.date;
+      final minuteOfDay = record.minuteOfDay;
+      _time = minuteOfDay == null
+          ? null
+          : TimeOfDay(hour: minuteOfDay ~/ 60, minute: minuteOfDay % 60);
       _isFullTank = record.isFullTank;
       // 記録を入力したときの入力のしかたで開く
       _mode = record.isMileageEstimated
@@ -151,6 +159,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
       others: others,
       bikeMileage: bikeMileage,
       date: _date,
+      minuteOfDay: _minuteOfDay,
       tripDistance: trip,
     );
   }
@@ -216,6 +225,13 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
                     title: const Text('日付'),
                     subtitle: Text(DateFormat('yyyy年MM月dd日').format(_date)),
                     onTap: _pickDate,
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.schedule),
+                    title: const Text('時刻'),
+                    subtitle: Text(_time == null ? '未入力' : _formatTime(_time!)),
+                    onTap: _pickTime,
                   ),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -347,6 +363,22 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _time ?? TimeOfDay.now(),
+    );
+    if (picked != null) setState(() => _time = picked);
+  }
+
+  int? get _minuteOfDay {
+    final time = _time;
+    return time == null ? null : time.hour * 60 + time.minute;
+  }
+
+  String _formatTime(TimeOfDay time) =>
+      '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final bikeId = _bikeId!;
@@ -364,6 +396,7 @@ class _FuelFormScreenState extends ConsumerState<FuelFormScreen> {
             id: _original?.id ?? '',
             bikeId: bikeId,
             date: _date,
+            minuteOfDay: _minuteOfDay,
             mileage: mileage,
             tripDistance: isTripMode && _isFullTank
                 ? double.parse(_tripController.text)

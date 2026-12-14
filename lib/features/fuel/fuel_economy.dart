@@ -82,13 +82,15 @@ List<FuelEconomyInterval> computeFuelIntervals(List<FuelRecord> records) {
 
 /// 給油記録を走った順（古い順）に並べる比較。
 ///
-/// 日付は時刻を持たず同じ日に 2 回給油することがあるため、まず走行距離で比べる。
-/// 推定の走行距離は同じ日の記録どうしで同じ値になることがあるため、最後に入力した順で比べる
+/// 燃費を走行距離の差で求めるため、まず走行距離で比べる。
+/// 推定の走行距離は同じ日の記録どうしで同じ値になることがあるため、次に給油した日時で比べる。
+/// 時刻が無い記録（[FuelRecord.minuteOfDay] が null）は、その日の 0 時として比べる。
+/// 日時も同じ記録どうしは、入力した順で比べる
 int compareFuelRecords(FuelRecord a, FuelRecord b) {
   final byMileage = a.mileage.compareTo(b.mileage);
   if (byMileage != 0) return byMileage;
-  final byDate = a.date.compareTo(b.date);
-  return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
+  final byDateTime = a.dateTime.compareTo(b.dateTime);
+  return byDateTime != 0 ? byDateTime : a.createdAt.compareTo(b.createdAt);
 }
 
 /// 満タンからの距離で入力する給油記録に入れる、走行距離の推定値を求める。
@@ -96,27 +98,31 @@ int compareFuelRecords(FuelRecord a, FuelRecord b) {
 /// 利用者はオドメーターの値を控えていないが、給油記録は走行距離の順に並べ、保存時に
 /// バイクの走行距離を引き上げる（メンテナンスの時期の判定に使う）ため、推定値を入れる。
 ///
-/// - [tripDistance] がある（満タンの給油）：[date] 以前の最後の満タンの記録の走行距離に
+/// 以下の「以前」「後」は、給油した日時（[date] の日と [minuteOfDay]）で比べる。
+/// 時刻が無い記録は、その日の 0 時として比べる。
+///
+/// - [tripDistance] がある（満タンの給油）：この給油以前の最後の満タンの記録の走行距離に
 ///   [tripDistance] を足す。満タンの記録が無ければ [bikeMileage]
-/// - [tripDistance] が無い（満タンでない給油）：[date] 以前の記録の走行距離の最大値。
+/// - [tripDistance] が無い（満タンでない給油）：この給油以前の記録の走行距離の最大値。
 ///   記録が無ければ [bikeMileage]
 ///
-/// [date] より後の記録が無い（最新の記録になる）ときは、[bikeMileage] より小さくしない。
+/// この給油より後の記録が無い（最新の記録になる）ときは、[bikeMileage] より小さくしない。
 /// 給油を記録し忘れた回があっても、移動ログやメンテナンス記録で進んだバイクの走行距離より
 /// 手前に戻らないようにするため。
-/// [date] より後の記録があるときは、後の記録の走行距離の最小値より大きくしない。
-/// 過去の日付で入力した記録が、後の記録より後ろに並ばないようにするため。
+/// この給油より後の記録があるときは、後の記録の走行距離の最小値より大きくしない。
+/// 過去の日時で入力した記録が、後の記録より後ろに並ばないようにするため。
 ///
 /// [others] は同じバイクの他の給油記録（編集中の記録自身は含めない）。
 double estimateFuelMileage({
   required List<FuelRecord> others,
   required double bikeMileage,
   required DateTime date,
+  int? minuteOfDay,
   double? tripDistance,
 }) {
-  final day = DateTime(date.year, date.month, date.day);
-  final earlier = others.where((r) => !r.date.isAfter(day)).toList();
-  final later = others.where((r) => r.date.isAfter(day)).toList();
+  final at = DateTime(date.year, date.month, date.day, 0, minuteOfDay ?? 0);
+  final earlier = others.where((r) => !r.dateTime.isAfter(at)).toList();
+  final later = others.where((r) => r.dateTime.isAfter(at)).toList();
   double maxMileage(Iterable<FuelRecord> rs) =>
       rs.map((r) => r.mileage).reduce((a, b) => a > b ? a : b);
 

@@ -2,7 +2,13 @@
 class FuelRecord {
   final String id;
   final String bikeId;
+
+  /// 給油した日。時刻は持たず、その日の 0 時
   final DateTime date;
+
+  /// 給油した時刻（その日の 0 時からの分）。同じ日に何回か給油したときに、順序が分かるようにするため。
+  /// 時刻を入力できるようになる前（スキーマ 9 以前）に保存した記録では null
+  final int? minuteOfDay;
 
   /// 給油時のオドメーターの値（km）。給油記録を走った順に並べるため必須。
   /// オドメーターが 100 m の位まで表示する車両があるため、小数第 1 位まで持つ。
@@ -36,6 +42,7 @@ class FuelRecord {
     required this.id,
     required this.bikeId,
     required this.date,
+    this.minuteOfDay,
     required this.mileage,
     this.tripDistance,
     this.isMileageEstimated = false,
@@ -45,6 +52,11 @@ class FuelRecord {
     required this.createdAt,
     required this.updatedAt,
   });
+
+  /// 給油した日時。時刻が無い記録では、その日の 0 時。
+  /// 時刻が無い記録を、同じ日の時刻がある記録より前に並べるため
+  DateTime get dateTime =>
+      DateTime(date.year, date.month, date.day, 0, minuteOfDay ?? 0);
 
   /// 1 L あたりの単価（円）。金額が無い記録では null
   double? get pricePerLiter =>
