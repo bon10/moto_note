@@ -89,6 +89,9 @@ class FuelRecords extends Table {
       text().references(Bikes, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get date => dateTime()();
 
+  /// 給油した時刻（その日の 0 時からの分）。スキーマ 9 以前に保存した記録では空
+  IntColumn get minuteOfDay => integer().nullable()();
+
   /// 給油時のオドメーターの値（km）。オドメーターが 100 m の位まで表示する車両があるため、小数で持つ
   RealColumn get mileage => real()();
 
@@ -223,9 +226,10 @@ class AppDatabase extends _$AppDatabase {
 
   /// 1: バイク / 2: メンテナンス記録を追加 / 3: 給油記録を追加 / 4: 走行距離が次回の目安距離を超えた日を追加 /
   /// 5: 移動ログを追加 / 6: 移動ログに走り出した日時を追加 / 7: 停車にメモを追加 /
-  /// 8: 給油記録に満タンからの距離と、走行距離が推定値かどうかを追加
+  /// 8: 給油記録に満タンからの距離と、走行距離が推定値かどうかを追加 /
+  /// 10: 給油記録に時刻を追加
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -264,6 +268,11 @@ class AppDatabase extends _$AppDatabase {
           if (from >= 3 && from < 8) {
             await m.addColumn(fuelRecords, fuelRecords.tripDistance);
             await m.addColumn(fuelRecords, fuelRecords.isMileageEstimated);
+          }
+          // 下の alterTable は今の定義の列を古い表から写すので、時刻の列はその前に足しておく。
+          // 2 以前から上げるときは、上の createTable が今の定義（時刻の列を含む）で表を作る
+          if (from >= 3 && from < 10) {
+            await m.addColumn(fuelRecords, fuelRecords.minuteOfDay);
           }
           // スキーマ 3〜8 は mileage を、スキーマ 8 は trip_distance も整数の列で持つ。
           // 100 m の位まで保存できるように、今の定義（小数の列）で表を作り直して行を移す。

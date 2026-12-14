@@ -71,7 +71,10 @@ class FuelRepository {
       ..orderBy([
         (t) => OrderingTerm.desc(t.mileage),
         (t) => OrderingTerm.desc(t.date),
-        // 推定の走行距離は同じ日の記録どうしで同じ値になることがあるため、入力した順で並びを決める
+        // 推定の走行距離は同じ日の記録どうしで同じ値になることがあるため、時刻で並びを決める。
+        // 時刻が無い記録は 0 時として扱う（compareFuelRecords と同じ並び）
+        (t) => OrderingTerm.desc(coalesce([t.minuteOfDay, const Constant(0)])),
+        // 時刻も同じ記録どうしは、入力した順で並びを決める
         (t) => OrderingTerm.desc(t.createdAt),
       ]);
   }
@@ -90,6 +93,7 @@ class FuelRepository {
       id: isNew ? _uuid.v4() : record.id,
       bikeId: record.bikeId,
       date: DateTime(record.date.year, record.date.month, record.date.day),
+      minuteOfDay: record.minuteOfDay,
       mileage: record.mileage,
       tripDistance: record.tripDistance,
       isMileageEstimated: record.isMileageEstimated,
@@ -105,6 +109,7 @@ class FuelRepository {
         id: Value(saved.id),
         bikeId: Value(saved.bikeId),
         date: Value(saved.date),
+        minuteOfDay: Value(saved.minuteOfDay),
         mileage: Value(saved.mileage),
         tripDistance: Value(saved.tripDistance),
         isMileageEstimated: Value(saved.isMileageEstimated),
@@ -143,6 +148,7 @@ class FuelRepository {
       id: row.id,
       bikeId: row.bikeId,
       date: row.date,
+      minuteOfDay: row.minuteOfDay,
       mileage: row.mileage,
       tripDistance: row.tripDistance,
       isMileageEstimated: row.isMileageEstimated,

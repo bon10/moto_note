@@ -25,7 +25,9 @@ class FuelRecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final details = <String>[
-      DateFormat('yyyy/MM/dd').format(record.date),
+      // 時刻が無い記録では、入力していない 0:00 を給油した時刻のように見せないため、日付だけを出す
+      DateFormat(record.minuteOfDay == null ? 'yyyy/MM/dd' : 'yyyy/MM/dd H:mm')
+          .format(record.dateTime),
       // 走行距離が推定値の記録では、利用者が入力した満タンからの距離を出す。
       // 推定値を入力した値のように見せないため
       if (!record.isMileageEstimated)

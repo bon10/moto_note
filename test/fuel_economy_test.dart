@@ -8,12 +8,15 @@ FuelRecord fuel(int mileage, double liters,
     DateTime? date,
     int? cost,
     double? trip,
+    int? minuteOfDay,
+    String? id,
     bool estimated = false}) {
   final d = date ?? DateTime(2026, 1, 1).add(Duration(days: mileage ~/ 100));
   return FuelRecord(
-    id: 'f$mileage',
+    id: id ?? 'f$mileage',
     bikeId: 'b',
     date: d,
+    minuteOfDay: minuteOfDay,
     mileage: mileage.toDouble(),
     tripDistance: trip,
     isMileageEstimated: estimated,
@@ -171,8 +174,79 @@ void main() {
     });
   });
 
+  group('compareFuelRecords', () {
+    final day = DateTime(2026, 3, 1);
+
+    test('走行距離が同じ同じ日の記録は、後から入力した記録でも時刻の早いほうを前に並べる', () {
+      final evening = fuel(1000, 3, date: day, minuteOfDay: 18 * 60, id: 'e');
+      final morning = FuelRecord(
+        id: 'm',
+        bikeId: 'b',
+        date: day,
+        minuteOfDay: 9 * 60 + 5,
+        mileage: 1000,
+        liters: 3,
+        createdAt: day.add(const Duration(hours: 20)),
+        updatedAt: day,
+      );
+      final sorted = [evening, morning]..sort(compareFuelRecords);
+      expect(sorted.map((r) => r.id), ['m', 'e']);
+    });
+
+    test('時刻が無い記録は、同じ日の時刻がある記録より前に並べる', () {
+      final timed = fuel(1000, 3, date: day, minuteOfDay: 1, id: 'timed');
+      final untimed = fuel(1000, 3, date: day, id: 'untimed');
+      final sorted = [timed, untimed]..sort(compareFuelRecords);
+      expect(sorted.map((r) => r.id), ['untimed', 'timed']);
+    });
+
+    test('時刻が早くても、走行距離が大きい記録は後に並べる', () {
+      final morning = fuel(1200, 3, date: day, minuteOfDay: 9 * 60, id: 'm');
+      final evening = fuel(1000, 3, date: day, minuteOfDay: 18 * 60, id: 'e');
+      final sorted = [morning, evening]..sort(compareFuelRecords);
+      expect(sorted.map((r) => r.id), ['e', 'm']);
+    });
+  });
+
   group('estimateFuelMileage', () {
     final day = DateTime(2026, 3, 1);
+
+    test('同じ日の記録は時刻で前後を分ける。前の時刻の満タンに距離を足し、後の時刻の記録より大きくしない', () {
+      final others = [
+        fuel(1000, 10, date: day, minuteOfDay: 8 * 60),
+        fuel(1150, 10, date: day, minuteOfDay: 17 * 60),
+      ];
+      // 8:00 と 17:00 のあいだ：8:00 の満タンに足す
+      expect(
+        estimateFuelMileage(
+            others: others,
+            bikeMileage: 1150,
+            date: day,
+            minuteOfDay: 12 * 60,
+            tripDistance: 100),
+        1100,
+      );
+      // 足した値が 17:00 の記録を超えるときは、17:00 の記録の値にする
+      expect(
+        estimateFuelMileage(
+            others: others,
+            bikeMileage: 1150,
+            date: day,
+            minuteOfDay: 12 * 60,
+            tripDistance: 210),
+        1150,
+      );
+      // 17:00 より後：17:00 の満タンに足す
+      expect(
+        estimateFuelMileage(
+            others: others,
+            bikeMileage: 1150,
+            date: day,
+            minuteOfDay: 20 * 60,
+            tripDistance: 100),
+        1250,
+      );
+    });
 
     test('前の満タンの記録の走行距離に、満タンからの距離を足す', () {
       expect(

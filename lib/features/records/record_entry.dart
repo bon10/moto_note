@@ -37,7 +37,7 @@ class FuelEntry extends RecordEntry {
   FuelEntry(this.record);
 
   @override
-  DateTime get date => record.date;
+  DateTime get date => record.dateTime;
   @override
   DateTime get createdAt => record.createdAt;
   @override
@@ -59,8 +59,9 @@ class RideLogEntry extends RecordEntry {
 /// メンテナンス記録・給油記録・移動ログを、種類とバイクで絞り込んで日付の新しい順に並べる。
 ///
 /// [bikeId] が null なら全バイクの記録を返す。日付が同じ記録は、後から保存した方を上にする。
-/// 給油とメンテナンスの記録は日付を日単位でしか持たないため、同じ日に両方をした場合も入力した順の逆に並ぶ。
-/// 移動ログは始めた日時で並べるため、同じ日の給油・メンテナンスの記録より上に来る
+/// 給油の記録は給油した日時で、移動ログは始めた日時で並べる。
+/// メンテナンスの記録と、時刻が無い給油の記録は、日付を日単位でしか持たずその日の 0 時として並べるため、
+/// 同じ日の時刻がある給油の記録と移動ログより下に来る
 List<RecordEntry> mergeRecords({
   required List<MaintenanceRecord> maintenance,
   required List<FuelRecord> fuel,
@@ -86,8 +87,9 @@ List<RecordEntry> mergeRecords({
 
 /// 移動ログを走った日に、同じバイクで付けたメンテナンス記録と給油記録を、日付の古い順に返す。
 ///
-/// 給油とメンテナンスの記録は日付しか持たず時刻が無いため、走っていた時間の中で付けたかは
-/// 見分けられない。そのため走った日（日をまたいだときはその間の全部の日）で見分ける。
+/// メンテナンスの記録と、時刻を入力できるようになる前に保存した給油の記録は、日付しか持たず
+/// 時刻が無いため、走っていた時間の中で付けたかは見分けられない。
+/// そのため走った日（日をまたいだときはその間の全部の日）で見分ける。
 /// 家に帰ってから入力しても、日付を走った日にしていれば出る。
 /// 同じ日に移動ログが何本もあると、どの移動ログにも同じ記録が出る
 List<RecordEntry> recordsOnRideDays({
