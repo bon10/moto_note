@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../bikes/providers/bike_provider.dart';
@@ -133,7 +134,9 @@ class _SummaryView extends StatelessWidget {
             _Metric(label: 'かかったお金', value: formatYen(summary.totalCost)),
             _Metric(
                 label: '走った距離',
-                value: distance == null ? '—' : '${formatInt(distance)} km'),
+                value: distance == null
+                    ? '—'
+                    : '${formatDistanceKm(distance)} km'),
             _Metric(
                 label: '平均燃費',
                 value: kmPerLiter == null ? '—' : formatKmPerLiter(kmPerLiter)),

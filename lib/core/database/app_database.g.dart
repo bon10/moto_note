@@ -71,9 +71,9 @@ class $BikesTable extends Bikes with TableInfo<$BikesTable, BikeRow> {
   static const VerificationMeta _currentMileageMeta =
       const VerificationMeta('currentMileage');
   @override
-  late final GeneratedColumn<int> currentMileage = GeneratedColumn<int>(
+  late final GeneratedColumn<double> currentMileage = GeneratedColumn<double>(
       'current_mileage', aliasedName, false,
-      type: DriftSqlType.int,
+      type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
   static const VerificationMeta _imageFileNameMeta =
@@ -236,8 +236,8 @@ class $BikesTable extends Bikes with TableInfo<$BikesTable, BikeRow> {
           .read(DriftSqlType.string, data['${effectivePrefix}vin']),
       color: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}color']),
-      currentMileage: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}current_mileage'])!,
+      currentMileage: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}current_mileage'])!,
       imageFileName: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}image_file_name']),
       createdAt: attachedDatabase.typeMapping
@@ -265,7 +265,9 @@ class BikeRow extends DataClass implements Insertable<BikeRow> {
   final String? licensePlate;
   final String? vin;
   final String? color;
-  final int currentMileage;
+
+  /// 現在の走行距離（km）。オドメーターが 100 m の位まで表示する車両があるため、小数で持つ
+  final double currentMileage;
 
   /// 画像のファイル名。フルパスを保存しないのは、iOS ではアプリ更新時に
   /// アプリのデータ領域のパスが変わるため（実体は ImageStore が解決する）
@@ -318,7 +320,7 @@ class BikeRow extends DataClass implements Insertable<BikeRow> {
     if (!nullToAbsent || color != null) {
       map['color'] = Variable<String>(color);
     }
-    map['current_mileage'] = Variable<int>(currentMileage);
+    map['current_mileage'] = Variable<double>(currentMileage);
     if (!nullToAbsent || imageFileName != null) {
       map['image_file_name'] = Variable<String>(imageFileName);
     }
@@ -375,7 +377,7 @@ class BikeRow extends DataClass implements Insertable<BikeRow> {
       licensePlate: serializer.fromJson<String?>(json['licensePlate']),
       vin: serializer.fromJson<String?>(json['vin']),
       color: serializer.fromJson<String?>(json['color']),
-      currentMileage: serializer.fromJson<int>(json['currentMileage']),
+      currentMileage: serializer.fromJson<double>(json['currentMileage']),
       imageFileName: serializer.fromJson<String?>(json['imageFileName']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -396,7 +398,7 @@ class BikeRow extends DataClass implements Insertable<BikeRow> {
       'licensePlate': serializer.toJson<String?>(licensePlate),
       'vin': serializer.toJson<String?>(vin),
       'color': serializer.toJson<String?>(color),
-      'currentMileage': serializer.toJson<int>(currentMileage),
+      'currentMileage': serializer.toJson<double>(currentMileage),
       'imageFileName': serializer.toJson<String?>(imageFileName),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -415,7 +417,7 @@ class BikeRow extends DataClass implements Insertable<BikeRow> {
           Value<String?> licensePlate = const Value.absent(),
           Value<String?> vin = const Value.absent(),
           Value<String?> color = const Value.absent(),
-          int? currentMileage,
+          double? currentMileage,
           Value<String?> imageFileName = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt}) =>
@@ -548,7 +550,7 @@ class BikesCompanion extends UpdateCompanion<BikeRow> {
   final Value<String?> licensePlate;
   final Value<String?> vin;
   final Value<String?> color;
-  final Value<int> currentMileage;
+  final Value<double> currentMileage;
   final Value<String?> imageFileName;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -605,7 +607,7 @@ class BikesCompanion extends UpdateCompanion<BikeRow> {
     Expression<String>? licensePlate,
     Expression<String>? vin,
     Expression<String>? color,
-    Expression<int>? currentMileage,
+    Expression<double>? currentMileage,
     Expression<String>? imageFileName,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -643,7 +645,7 @@ class BikesCompanion extends UpdateCompanion<BikeRow> {
       Value<String?>? licensePlate,
       Value<String?>? vin,
       Value<String?>? color,
-      Value<int>? currentMileage,
+      Value<double>? currentMileage,
       Value<String?>? imageFileName,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -705,7 +707,7 @@ class BikesCompanion extends UpdateCompanion<BikeRow> {
       map['color'] = Variable<String>(color.value);
     }
     if (currentMileage.present) {
-      map['current_mileage'] = Variable<int>(currentMileage.value);
+      map['current_mileage'] = Variable<double>(currentMileage.value);
     }
     if (imageFileName.present) {
       map['image_file_name'] = Variable<String>(imageFileName.value);
@@ -1146,9 +1148,9 @@ class $MaintenanceRecordsTable extends MaintenanceRecords
   static const VerificationMeta _mileageMeta =
       const VerificationMeta('mileage');
   @override
-  late final GeneratedColumn<int> mileage = GeneratedColumn<int>(
+  late final GeneratedColumn<double> mileage = GeneratedColumn<double>(
       'mileage', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+      type: DriftSqlType.double, requiredDuringInsert: false);
   @override
   late final GeneratedColumnWithTypeConverter<WorkType, String> workType =
       GeneratedColumn<String>('work_type', aliasedName, false,
@@ -1279,7 +1281,7 @@ class $MaintenanceRecordsTable extends MaintenanceRecords
       date: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
       mileage: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}mileage']),
+          .read(DriftSqlType.double, data['${effectivePrefix}mileage']),
       workType: $MaintenanceRecordsTable.$converterworkType.fromSql(
           attachedDatabase.typeMapping
               .read(DriftSqlType.string, data['${effectivePrefix}work_type'])!),
@@ -1311,7 +1313,7 @@ class MaintenanceRecordRow extends DataClass
   final String bikeId;
   final String categoryId;
   final DateTime date;
-  final int? mileage;
+  final double? mileage;
   final WorkType workType;
   final String? shopName;
   final int? cost;
@@ -1338,7 +1340,7 @@ class MaintenanceRecordRow extends DataClass
     map['category_id'] = Variable<String>(categoryId);
     map['date'] = Variable<DateTime>(date);
     if (!nullToAbsent || mileage != null) {
-      map['mileage'] = Variable<int>(mileage);
+      map['mileage'] = Variable<double>(mileage);
     }
     {
       map['work_type'] = Variable<String>(
@@ -1388,7 +1390,7 @@ class MaintenanceRecordRow extends DataClass
       bikeId: serializer.fromJson<String>(json['bikeId']),
       categoryId: serializer.fromJson<String>(json['categoryId']),
       date: serializer.fromJson<DateTime>(json['date']),
-      mileage: serializer.fromJson<int?>(json['mileage']),
+      mileage: serializer.fromJson<double?>(json['mileage']),
       workType: $MaintenanceRecordsTable.$converterworkType
           .fromJson(serializer.fromJson<String>(json['workType'])),
       shopName: serializer.fromJson<String?>(json['shopName']),
@@ -1406,7 +1408,7 @@ class MaintenanceRecordRow extends DataClass
       'bikeId': serializer.toJson<String>(bikeId),
       'categoryId': serializer.toJson<String>(categoryId),
       'date': serializer.toJson<DateTime>(date),
-      'mileage': serializer.toJson<int?>(mileage),
+      'mileage': serializer.toJson<double?>(mileage),
       'workType': serializer.toJson<String>(
           $MaintenanceRecordsTable.$converterworkType.toJson(workType)),
       'shopName': serializer.toJson<String?>(shopName),
@@ -1422,7 +1424,7 @@ class MaintenanceRecordRow extends DataClass
           String? bikeId,
           String? categoryId,
           DateTime? date,
-          Value<int?> mileage = const Value.absent(),
+          Value<double?> mileage = const Value.absent(),
           WorkType? workType,
           Value<String?> shopName = const Value.absent(),
           Value<int?> cost = const Value.absent(),
@@ -1503,7 +1505,7 @@ class MaintenanceRecordsCompanion
   final Value<String> bikeId;
   final Value<String> categoryId;
   final Value<DateTime> date;
-  final Value<int?> mileage;
+  final Value<double?> mileage;
   final Value<WorkType> workType;
   final Value<String?> shopName;
   final Value<int?> cost;
@@ -1550,7 +1552,7 @@ class MaintenanceRecordsCompanion
     Expression<String>? bikeId,
     Expression<String>? categoryId,
     Expression<DateTime>? date,
-    Expression<int>? mileage,
+    Expression<double>? mileage,
     Expression<String>? workType,
     Expression<String>? shopName,
     Expression<int>? cost,
@@ -1580,7 +1582,7 @@ class MaintenanceRecordsCompanion
       Value<String>? bikeId,
       Value<String>? categoryId,
       Value<DateTime>? date,
-      Value<int?>? mileage,
+      Value<double?>? mileage,
       Value<WorkType>? workType,
       Value<String?>? shopName,
       Value<int?>? cost,
@@ -1620,7 +1622,7 @@ class MaintenanceRecordsCompanion
       map['date'] = Variable<DateTime>(date.value);
     }
     if (mileage.present) {
-      map['mileage'] = Variable<int>(mileage.value);
+      map['mileage'] = Variable<double>(mileage.value);
     }
     if (workType.present) {
       map['work_type'] = Variable<String>(
@@ -1931,15 +1933,15 @@ class $FuelRecordsTable extends FuelRecords
   static const VerificationMeta _mileageMeta =
       const VerificationMeta('mileage');
   @override
-  late final GeneratedColumn<int> mileage = GeneratedColumn<int>(
+  late final GeneratedColumn<double> mileage = GeneratedColumn<double>(
       'mileage', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+      type: DriftSqlType.double, requiredDuringInsert: true);
   static const VerificationMeta _tripDistanceMeta =
       const VerificationMeta('tripDistance');
   @override
-  late final GeneratedColumn<int> tripDistance = GeneratedColumn<int>(
+  late final GeneratedColumn<double> tripDistance = GeneratedColumn<double>(
       'trip_distance', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+      type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _isMileageEstimatedMeta =
       const VerificationMeta('isMileageEstimated');
   @override
@@ -2085,9 +2087,9 @@ class $FuelRecordsTable extends FuelRecords
       date: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
       mileage: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}mileage'])!,
+          .read(DriftSqlType.double, data['${effectivePrefix}mileage'])!,
       tripDistance: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}trip_distance']),
+          .read(DriftSqlType.double, data['${effectivePrefix}trip_distance']),
       isMileageEstimated: attachedDatabase.typeMapping.read(
           DriftSqlType.bool, data['${effectivePrefix}is_mileage_estimated'])!,
       liters: attachedDatabase.typeMapping
@@ -2113,10 +2115,13 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
   final String id;
   final String bikeId;
   final DateTime date;
-  final int mileage;
 
-  /// 前回の満タンから走った距離（km）。満タンからの距離で入力した満タンの記録だけが持つ
-  final int? tripDistance;
+  /// 給油時のオドメーターの値（km）。オドメーターが 100 m の位まで表示する車両があるため、小数で持つ
+  final double mileage;
+
+  /// 前回の満タンから走った距離（km）。満タンからの距離で入力した満タンの記録だけが持つ。
+  /// トリップメーターが 100 m の位まで表示するため、小数で持つ
+  final double? tripDistance;
 
   /// mileage が、満タンからの距離で入力したときに本アプリが入れた推定値か
   final bool isMileageEstimated;
@@ -2143,9 +2148,9 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
     map['id'] = Variable<String>(id);
     map['bike_id'] = Variable<String>(bikeId);
     map['date'] = Variable<DateTime>(date);
-    map['mileage'] = Variable<int>(mileage);
+    map['mileage'] = Variable<double>(mileage);
     if (!nullToAbsent || tripDistance != null) {
-      map['trip_distance'] = Variable<int>(tripDistance);
+      map['trip_distance'] = Variable<double>(tripDistance);
     }
     map['is_mileage_estimated'] = Variable<bool>(isMileageEstimated);
     map['liters'] = Variable<double>(liters);
@@ -2183,8 +2188,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       id: serializer.fromJson<String>(json['id']),
       bikeId: serializer.fromJson<String>(json['bikeId']),
       date: serializer.fromJson<DateTime>(json['date']),
-      mileage: serializer.fromJson<int>(json['mileage']),
-      tripDistance: serializer.fromJson<int?>(json['tripDistance']),
+      mileage: serializer.fromJson<double>(json['mileage']),
+      tripDistance: serializer.fromJson<double?>(json['tripDistance']),
       isMileageEstimated: serializer.fromJson<bool>(json['isMileageEstimated']),
       liters: serializer.fromJson<double>(json['liters']),
       cost: serializer.fromJson<int?>(json['cost']),
@@ -2200,8 +2205,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
       'id': serializer.toJson<String>(id),
       'bikeId': serializer.toJson<String>(bikeId),
       'date': serializer.toJson<DateTime>(date),
-      'mileage': serializer.toJson<int>(mileage),
-      'tripDistance': serializer.toJson<int?>(tripDistance),
+      'mileage': serializer.toJson<double>(mileage),
+      'tripDistance': serializer.toJson<double?>(tripDistance),
       'isMileageEstimated': serializer.toJson<bool>(isMileageEstimated),
       'liters': serializer.toJson<double>(liters),
       'cost': serializer.toJson<int?>(cost),
@@ -2215,8 +2220,8 @@ class FuelRecordRow extends DataClass implements Insertable<FuelRecordRow> {
           {String? id,
           String? bikeId,
           DateTime? date,
-          int? mileage,
-          Value<int?> tripDistance = const Value.absent(),
+          double? mileage,
+          Value<double?> tripDistance = const Value.absent(),
           bool? isMileageEstimated,
           double? liters,
           Value<int?> cost = const Value.absent(),
@@ -2300,8 +2305,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
   final Value<String> id;
   final Value<String> bikeId;
   final Value<DateTime> date;
-  final Value<int> mileage;
-  final Value<int?> tripDistance;
+  final Value<double> mileage;
+  final Value<double?> tripDistance;
   final Value<bool> isMileageEstimated;
   final Value<double> liters;
   final Value<int?> cost;
@@ -2327,7 +2332,7 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
     required String id,
     required String bikeId,
     required DateTime date,
-    required int mileage,
+    required double mileage,
     this.tripDistance = const Value.absent(),
     this.isMileageEstimated = const Value.absent(),
     required double liters,
@@ -2347,8 +2352,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
     Expression<String>? id,
     Expression<String>? bikeId,
     Expression<DateTime>? date,
-    Expression<int>? mileage,
-    Expression<int>? tripDistance,
+    Expression<double>? mileage,
+    Expression<double>? tripDistance,
     Expression<bool>? isMileageEstimated,
     Expression<double>? liters,
     Expression<int>? cost,
@@ -2378,8 +2383,8 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
       {Value<String>? id,
       Value<String>? bikeId,
       Value<DateTime>? date,
-      Value<int>? mileage,
-      Value<int?>? tripDistance,
+      Value<double>? mileage,
+      Value<double?>? tripDistance,
       Value<bool>? isMileageEstimated,
       Value<double>? liters,
       Value<int?>? cost,
@@ -2416,10 +2421,10 @@ class FuelRecordsCompanion extends UpdateCompanion<FuelRecordRow> {
       map['date'] = Variable<DateTime>(date.value);
     }
     if (mileage.present) {
-      map['mileage'] = Variable<int>(mileage.value);
+      map['mileage'] = Variable<double>(mileage.value);
     }
     if (tripDistance.present) {
-      map['trip_distance'] = Variable<int>(tripDistance.value);
+      map['trip_distance'] = Variable<double>(tripDistance.value);
     }
     if (isMileageEstimated.present) {
       map['is_mileage_estimated'] = Variable<bool>(isMileageEstimated.value);
@@ -2807,15 +2812,15 @@ class $RideLogsTable extends RideLogs
   static const VerificationMeta _addedKmMeta =
       const VerificationMeta('addedKm');
   @override
-  late final GeneratedColumn<int> addedKm = GeneratedColumn<int>(
+  late final GeneratedColumn<double> addedKm = GeneratedColumn<double>(
       'added_km', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+      type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _mileageAtEndMeta =
       const VerificationMeta('mileageAtEnd');
   @override
-  late final GeneratedColumn<int> mileageAtEnd = GeneratedColumn<int>(
+  late final GeneratedColumn<double> mileageAtEnd = GeneratedColumn<double>(
       'mileage_at_end', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
+      type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -2932,9 +2937,9 @@ class $RideLogsTable extends RideLogs
       distanceMeters: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}distance_meters'])!,
       addedKm: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}added_km']),
+          .read(DriftSqlType.double, data['${effectivePrefix}added_km']),
       mileageAtEnd: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}mileage_at_end']),
+          .read(DriftSqlType.double, data['${effectivePrefix}mileage_at_end']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -2963,10 +2968,10 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
   final double distanceMeters;
 
   /// 保存したときにバイクの走行距離へ足した距離（km）。移動ログを消したときに引くために持つ
-  final int? addedKm;
+  final double? addedKm;
 
   /// 保存した時点のバイクの走行距離（km）
-  final int? mileageAtEnd;
+  final double? mileageAtEnd;
   final DateTime createdAt;
   final DateTime updatedAt;
   const RideLogRow(
@@ -2999,10 +3004,10 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
     }
     map['distance_meters'] = Variable<double>(distanceMeters);
     if (!nullToAbsent || addedKm != null) {
-      map['added_km'] = Variable<int>(addedKm);
+      map['added_km'] = Variable<double>(addedKm);
     }
     if (!nullToAbsent || mileageAtEnd != null) {
-      map['mileage_at_end'] = Variable<int>(mileageAtEnd);
+      map['mileage_at_end'] = Variable<double>(mileageAtEnd);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -3045,8 +3050,8 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       departedAt: serializer.fromJson<DateTime?>(json['departedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       distanceMeters: serializer.fromJson<double>(json['distanceMeters']),
-      addedKm: serializer.fromJson<int?>(json['addedKm']),
-      mileageAtEnd: serializer.fromJson<int?>(json['mileageAtEnd']),
+      addedKm: serializer.fromJson<double?>(json['addedKm']),
+      mileageAtEnd: serializer.fromJson<double?>(json['mileageAtEnd']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -3063,8 +3068,8 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
       'departedAt': serializer.toJson<DateTime?>(departedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'distanceMeters': serializer.toJson<double>(distanceMeters),
-      'addedKm': serializer.toJson<int?>(addedKm),
-      'mileageAtEnd': serializer.toJson<int?>(mileageAtEnd),
+      'addedKm': serializer.toJson<double?>(addedKm),
+      'mileageAtEnd': serializer.toJson<double?>(mileageAtEnd),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -3078,8 +3083,8 @@ class RideLogRow extends DataClass implements Insertable<RideLogRow> {
           Value<DateTime?> departedAt = const Value.absent(),
           Value<DateTime?> endedAt = const Value.absent(),
           double? distanceMeters,
-          Value<int?> addedKm = const Value.absent(),
-          Value<int?> mileageAtEnd = const Value.absent(),
+          Value<double?> addedKm = const Value.absent(),
+          Value<double?> mileageAtEnd = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt}) =>
       RideLogRow(
@@ -3163,8 +3168,8 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
   final Value<DateTime?> departedAt;
   final Value<DateTime?> endedAt;
   final Value<double> distanceMeters;
-  final Value<int?> addedKm;
-  final Value<int?> mileageAtEnd;
+  final Value<double?> addedKm;
+  final Value<double?> mileageAtEnd;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -3209,8 +3214,8 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
     Expression<DateTime>? departedAt,
     Expression<DateTime>? endedAt,
     Expression<double>? distanceMeters,
-    Expression<int>? addedKm,
-    Expression<int>? mileageAtEnd,
+    Expression<double>? addedKm,
+    Expression<double>? mileageAtEnd,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -3239,8 +3244,8 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
       Value<DateTime?>? departedAt,
       Value<DateTime?>? endedAt,
       Value<double>? distanceMeters,
-      Value<int?>? addedKm,
-      Value<int?>? mileageAtEnd,
+      Value<double?>? addedKm,
+      Value<double?>? mileageAtEnd,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<int>? rowid}) {
@@ -3286,10 +3291,10 @@ class RideLogsCompanion extends UpdateCompanion<RideLogRow> {
       map['distance_meters'] = Variable<double>(distanceMeters.value);
     }
     if (addedKm.present) {
-      map['added_km'] = Variable<int>(addedKm.value);
+      map['added_km'] = Variable<double>(addedKm.value);
     }
     if (mileageAtEnd.present) {
-      map['mileage_at_end'] = Variable<int>(mileageAtEnd.value);
+      map['mileage_at_end'] = Variable<double>(mileageAtEnd.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -4597,7 +4602,7 @@ typedef $$BikesTableCreateCompanionBuilder = BikesCompanion Function({
   Value<String?> licensePlate,
   Value<String?> vin,
   Value<String?> color,
-  Value<int> currentMileage,
+  Value<double> currentMileage,
   Value<String?> imageFileName,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -4615,7 +4620,7 @@ typedef $$BikesTableUpdateCompanionBuilder = BikesCompanion Function({
   Value<String?> licensePlate,
   Value<String?> vin,
   Value<String?> color,
-  Value<int> currentMileage,
+  Value<double> currentMileage,
   Value<String?> imageFileName,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -4729,7 +4734,7 @@ class $$BikesTableFilterComposer extends Composer<_$AppDatabase, $BikesTable> {
   ColumnFilters<String> get color => $composableBuilder(
       column: $table.color, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get currentMileage => $composableBuilder(
+  ColumnFilters<double> get currentMileage => $composableBuilder(
       column: $table.currentMileage,
       builder: (column) => ColumnFilters(column));
 
@@ -4874,7 +4879,7 @@ class $$BikesTableOrderingComposer
   ColumnOrderings<String> get color => $composableBuilder(
       column: $table.color, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get currentMileage => $composableBuilder(
+  ColumnOrderings<double> get currentMileage => $composableBuilder(
       column: $table.currentMileage,
       builder: (column) => ColumnOrderings(column));
 
@@ -4931,7 +4936,7 @@ class $$BikesTableAnnotationComposer
   GeneratedColumn<String> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
 
-  GeneratedColumn<int> get currentMileage => $composableBuilder(
+  GeneratedColumn<double> get currentMileage => $composableBuilder(
       column: $table.currentMileage, builder: (column) => column);
 
   GeneratedColumn<String> get imageFileName => $composableBuilder(
@@ -5067,7 +5072,7 @@ class $$BikesTableTableManager extends RootTableManager<
             Value<String?> licensePlate = const Value.absent(),
             Value<String?> vin = const Value.absent(),
             Value<String?> color = const Value.absent(),
-            Value<int> currentMileage = const Value.absent(),
+            Value<double> currentMileage = const Value.absent(),
             Value<String?> imageFileName = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -5103,7 +5108,7 @@ class $$BikesTableTableManager extends RootTableManager<
             Value<String?> licensePlate = const Value.absent(),
             Value<String?> vin = const Value.absent(),
             Value<String?> color = const Value.absent(),
-            Value<int> currentMileage = const Value.absent(),
+            Value<double> currentMileage = const Value.absent(),
             Value<String?> imageFileName = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
@@ -5589,7 +5594,7 @@ typedef $$MaintenanceRecordsTableCreateCompanionBuilder
   required String bikeId,
   required String categoryId,
   required DateTime date,
-  Value<int?> mileage,
+  Value<double?> mileage,
   required WorkType workType,
   Value<String?> shopName,
   Value<int?> cost,
@@ -5604,7 +5609,7 @@ typedef $$MaintenanceRecordsTableUpdateCompanionBuilder
   Value<String> bikeId,
   Value<String> categoryId,
   Value<DateTime> date,
-  Value<int?> mileage,
+  Value<double?> mileage,
   Value<WorkType> workType,
   Value<String?> shopName,
   Value<int?> cost,
@@ -5683,7 +5688,7 @@ class $$MaintenanceRecordsTableFilterComposer
   ColumnFilters<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get mileage => $composableBuilder(
+  ColumnFilters<double> get mileage => $composableBuilder(
       column: $table.mileage, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<WorkType, WorkType, String> get workType =>
@@ -5784,7 +5789,7 @@ class $$MaintenanceRecordsTableOrderingComposer
   ColumnOrderings<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get mileage => $composableBuilder(
+  ColumnOrderings<double> get mileage => $composableBuilder(
       column: $table.mileage, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get workType => $composableBuilder(
@@ -5862,7 +5867,7 @@ class $$MaintenanceRecordsTableAnnotationComposer
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<int> get mileage =>
+  GeneratedColumn<double> get mileage =>
       $composableBuilder(column: $table.mileage, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<WorkType, String> get workType =>
@@ -5978,7 +5983,7 @@ class $$MaintenanceRecordsTableTableManager extends RootTableManager<
             Value<String> bikeId = const Value.absent(),
             Value<String> categoryId = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
-            Value<int?> mileage = const Value.absent(),
+            Value<double?> mileage = const Value.absent(),
             Value<WorkType> workType = const Value.absent(),
             Value<String?> shopName = const Value.absent(),
             Value<int?> cost = const Value.absent(),
@@ -6006,7 +6011,7 @@ class $$MaintenanceRecordsTableTableManager extends RootTableManager<
             required String bikeId,
             required String categoryId,
             required DateTime date,
-            Value<int?> mileage = const Value.absent(),
+            Value<double?> mileage = const Value.absent(),
             required WorkType workType,
             Value<String?> shopName = const Value.absent(),
             Value<int?> cost = const Value.absent(),
@@ -6373,8 +6378,8 @@ typedef $$FuelRecordsTableCreateCompanionBuilder = FuelRecordsCompanion
   required String id,
   required String bikeId,
   required DateTime date,
-  required int mileage,
-  Value<int?> tripDistance,
+  required double mileage,
+  Value<double?> tripDistance,
   Value<bool> isMileageEstimated,
   required double liters,
   Value<int?> cost,
@@ -6388,8 +6393,8 @@ typedef $$FuelRecordsTableUpdateCompanionBuilder = FuelRecordsCompanion
   Value<String> id,
   Value<String> bikeId,
   Value<DateTime> date,
-  Value<int> mileage,
-  Value<int?> tripDistance,
+  Value<double> mileage,
+  Value<double?> tripDistance,
   Value<bool> isMileageEstimated,
   Value<double> liters,
   Value<int?> cost,
@@ -6433,10 +6438,10 @@ class $$FuelRecordsTableFilterComposer
   ColumnFilters<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get mileage => $composableBuilder(
+  ColumnFilters<double> get mileage => $composableBuilder(
       column: $table.mileage, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get tripDistance => $composableBuilder(
+  ColumnFilters<double> get tripDistance => $composableBuilder(
       column: $table.tripDistance, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get isMileageEstimated => $composableBuilder(
@@ -6494,10 +6499,10 @@ class $$FuelRecordsTableOrderingComposer
   ColumnOrderings<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get mileage => $composableBuilder(
+  ColumnOrderings<double> get mileage => $composableBuilder(
       column: $table.mileage, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get tripDistance => $composableBuilder(
+  ColumnOrderings<double> get tripDistance => $composableBuilder(
       column: $table.tripDistance,
       builder: (column) => ColumnOrderings(column));
 
@@ -6556,10 +6561,10 @@ class $$FuelRecordsTableAnnotationComposer
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<int> get mileage =>
+  GeneratedColumn<double> get mileage =>
       $composableBuilder(column: $table.mileage, builder: (column) => column);
 
-  GeneratedColumn<int> get tripDistance => $composableBuilder(
+  GeneratedColumn<double> get tripDistance => $composableBuilder(
       column: $table.tripDistance, builder: (column) => column);
 
   GeneratedColumn<bool> get isMileageEstimated => $composableBuilder(
@@ -6627,8 +6632,8 @@ class $$FuelRecordsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<String> bikeId = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
-            Value<int> mileage = const Value.absent(),
-            Value<int?> tripDistance = const Value.absent(),
+            Value<double> mileage = const Value.absent(),
+            Value<double?> tripDistance = const Value.absent(),
             Value<bool> isMileageEstimated = const Value.absent(),
             Value<double> liters = const Value.absent(),
             Value<int?> cost = const Value.absent(),
@@ -6655,8 +6660,8 @@ class $$FuelRecordsTableTableManager extends RootTableManager<
             required String id,
             required String bikeId,
             required DateTime date,
-            required int mileage,
-            Value<int?> tripDistance = const Value.absent(),
+            required double mileage,
+            Value<double?> tripDistance = const Value.absent(),
             Value<bool> isMileageEstimated = const Value.absent(),
             required double liters,
             Value<int?> cost = const Value.absent(),
@@ -7086,8 +7091,8 @@ typedef $$RideLogsTableCreateCompanionBuilder = RideLogsCompanion Function({
   Value<DateTime?> departedAt,
   Value<DateTime?> endedAt,
   Value<double> distanceMeters,
-  Value<int?> addedKm,
-  Value<int?> mileageAtEnd,
+  Value<double?> addedKm,
+  Value<double?> mileageAtEnd,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -7100,8 +7105,8 @@ typedef $$RideLogsTableUpdateCompanionBuilder = RideLogsCompanion Function({
   Value<DateTime?> departedAt,
   Value<DateTime?> endedAt,
   Value<double> distanceMeters,
-  Value<int?> addedKm,
-  Value<int?> mileageAtEnd,
+  Value<double?> addedKm,
+  Value<double?> mileageAtEnd,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -7201,10 +7206,10 @@ class $$RideLogsTableFilterComposer
       column: $table.distanceMeters,
       builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get addedKm => $composableBuilder(
+  ColumnFilters<double> get addedKm => $composableBuilder(
       column: $table.addedKm, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get mileageAtEnd => $composableBuilder(
+  ColumnFilters<double> get mileageAtEnd => $composableBuilder(
       column: $table.mileageAtEnd, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
@@ -7325,10 +7330,10 @@ class $$RideLogsTableOrderingComposer
       column: $table.distanceMeters,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get addedKm => $composableBuilder(
+  ColumnOrderings<double> get addedKm => $composableBuilder(
       column: $table.addedKm, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get mileageAtEnd => $composableBuilder(
+  ColumnOrderings<double> get mileageAtEnd => $composableBuilder(
       column: $table.mileageAtEnd,
       builder: (column) => ColumnOrderings(column));
 
@@ -7386,10 +7391,10 @@ class $$RideLogsTableAnnotationComposer
   GeneratedColumn<double> get distanceMeters => $composableBuilder(
       column: $table.distanceMeters, builder: (column) => column);
 
-  GeneratedColumn<int> get addedKm =>
+  GeneratedColumn<double> get addedKm =>
       $composableBuilder(column: $table.addedKm, builder: (column) => column);
 
-  GeneratedColumn<int> get mileageAtEnd => $composableBuilder(
+  GeneratedColumn<double> get mileageAtEnd => $composableBuilder(
       column: $table.mileageAtEnd, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
@@ -7518,8 +7523,8 @@ class $$RideLogsTableTableManager extends RootTableManager<
             Value<DateTime?> departedAt = const Value.absent(),
             Value<DateTime?> endedAt = const Value.absent(),
             Value<double> distanceMeters = const Value.absent(),
-            Value<int?> addedKm = const Value.absent(),
-            Value<int?> mileageAtEnd = const Value.absent(),
+            Value<double?> addedKm = const Value.absent(),
+            Value<double?> mileageAtEnd = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -7546,8 +7551,8 @@ class $$RideLogsTableTableManager extends RootTableManager<
             Value<DateTime?> departedAt = const Value.absent(),
             Value<DateTime?> endedAt = const Value.absent(),
             Value<double> distanceMeters = const Value.absent(),
-            Value<int?> addedKm = const Value.absent(),
-            Value<int?> mileageAtEnd = const Value.absent(),
+            Value<double?> addedKm = const Value.absent(),
+            Value<double?> mileageAtEnd = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
             Value<int> rowid = const Value.absent(),

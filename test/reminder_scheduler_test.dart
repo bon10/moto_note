@@ -80,7 +80,7 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<void> recordOil({required DateTime date, int? mileage}) {
+  Future<void> recordOil({required DateTime date, double? mileage}) {
     return maintenance.saveRecord(MaintenanceRecord(
       id: '',
       bikeId: bike.id,

@@ -12,7 +12,7 @@ FuelRecord fuel(String bikeId, DateTime date, int mileage, double liters,
     id: '$bikeId-$mileage',
     bikeId: bikeId,
     date: date,
-    mileage: mileage,
+    mileage: mileage.toDouble(),
     liters: liters,
     cost: cost,
     isFullTank: full,
@@ -22,7 +22,7 @@ FuelRecord fuel(String bikeId, DateTime date, int mileage, double liters,
 }
 
 MaintenanceRecord maintenance(String bikeId, DateTime date,
-    {int? mileage, int? cost, DateTime? createdAt}) {
+    {double? mileage, int? cost, DateTime? createdAt}) {
   return MaintenanceRecord(
     id: '$bikeId-m-${date.toIso8601String()}',
     bikeId: bikeId,

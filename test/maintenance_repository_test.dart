@@ -29,7 +29,7 @@ void main() {
 
   tearDown(() => db.close());
 
-  MaintenanceRecord newRecord({int? mileage, String? comment, WorkType workType = WorkType.shop, String? shopName}) {
+  MaintenanceRecord newRecord({double? mileage, String? comment, WorkType workType = WorkType.shop, String? shopName}) {
     final now = DateTime.now();
     return MaintenanceRecord(
       id: '',
@@ -71,6 +71,13 @@ void main() {
 
     await maintenance.saveRecord(newRecord(mileage: 10800));
     expect((await bikes.getBike(bike.id))!.currentMileage, 10800);
+
+    // 100 m の位まで保存し、バイクの走行距離も同じ値にする
+    await maintenance.saveRecord(newRecord(mileage: 10800.5));
+    // 一覧は走行距離の大きい順
+    final records = await maintenance.getRecords(bikeId: bike.id);
+    expect(records.first.mileage, 10800.5);
+    expect((await bikes.getBike(bike.id))!.currentMileage, 10800.5);
   });
 
   test('セルフに変えるとショップ名は保存しない。感想を空にすると感想を消す', () async {

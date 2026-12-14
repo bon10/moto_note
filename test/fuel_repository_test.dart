@@ -35,7 +35,7 @@ void main() {
       id: '',
       bikeId: bike.id,
       date: DateTime(2026, 5, 1, 15, 30),
-      mileage: mileage,
+      mileage: mileage.toDouble(),
       liters: 10.5,
       cost: 1890,
       isFullTank: full,
@@ -70,6 +70,21 @@ void main() {
     expect(record.tripDistance, 210);
     expect(record.isMileageEstimated, isTrue);
     expect((await bikes.getBike(bike.id))!.currentMileage, 10210);
+  });
+
+  test('走行距離を 100 m の位まで保存し、バイクの走行距離も同じ値に更新する', () async {
+    final now = DateTime.now();
+    await fuel.saveRecord(FuelRecord(
+      id: '',
+      bikeId: bike.id,
+      date: DateTime(2026, 5, 1),
+      mileage: 10300.6,
+      liters: 7,
+      createdAt: now,
+      updatedAt: now,
+    ));
+    expect((await fuel.getRecords(bike.id)).single.mileage, 10300.6);
+    expect((await bikes.getBike(bike.id))!.currentMileage, 10300.6);
   });
 
   test('走行距離で入力した記録は、満タンからの距離を持たず推定値でもない', () async {

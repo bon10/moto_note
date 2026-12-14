@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -272,8 +273,9 @@ class RideLogRepository {
       final bike = await (_db.select(_db.bikes)
             ..where((t) => t.id.equals(ride.bikeId)))
           .getSingle();
-      final addedKm = (ride.distanceMeters / 1000).round();
-      final mileage = bike.currentMileage + addedKm;
+      // バイクの走行距離と同じ 100 m の位まで足す
+      final addedKm = roundToTenthKm(ride.distanceMeters / 1000);
+      final mileage = roundToTenthKm(bike.currentMileage + addedKm);
       await (_db.update(_db.bikes)..where((t) => t.id.equals(bike.id)))
           .write(BikesCompanion(
         currentMileage: Value(mileage),
@@ -298,16 +300,16 @@ class RideLogRepository {
     await _db.transaction(() async {
       final ride = await getRide(rideId);
       if (ride == null) return;
-      final addedKm = ride.addedKm ?? 0;
+      final addedKm = ride.addedKm ?? 0.0;
       if (addedKm > 0) {
         final bike = await (_db.select(_db.bikes)
               ..where((t) => t.id.equals(ride.bikeId)))
             .getSingleOrNull();
         if (bike != null) {
-          final mileage = bike.currentMileage - addedKm;
+          final mileage = roundToTenthKm(bike.currentMileage - addedKm);
           await (_db.update(_db.bikes)..where((t) => t.id.equals(bike.id)))
               .write(BikesCompanion(
-            currentMileage: Value(mileage < 0 ? 0 : mileage),
+            currentMileage: Value(mileage < 0 ? 0.0 : mileage),
             updatedAt: Value(DateTime.now()),
           ));
         }

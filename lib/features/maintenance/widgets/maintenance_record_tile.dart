@@ -1,3 +1,4 @@
+import '../../../core/utils/distance.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -24,7 +25,7 @@ class MaintenanceRecordTile extends StatelessWidget {
     final number = NumberFormat('#,###');
     final details = <String>[
       DateFormat('yyyy/MM/dd').format(record.date),
-      if (record.mileage != null) '${number.format(record.mileage)}km',
+      if (record.mileage != null) '${formatDistanceKm(record.mileage!)}km',
       if (record.cost != null) '¥${number.format(record.cost)}',
       if (bikeName != null) bikeName!,
     ];
